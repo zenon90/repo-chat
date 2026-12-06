@@ -12,11 +12,13 @@
     <!-- شاشة تسجيل الدخول -->
     <div id="auth-screen" class="screen">
         <div class="card auth-card">
+            <div class="logo-badge"><i class="fas fa-comments"></i></div>
             <h1 class="neon-text">Repo Chat</h1>
-            <p>تواصل بلا حدود في عالم النيون البنفسجي</p>
+            <p class="auth-subtitle">التواصل بخصوص مشروع Zeus</p>
             <button id="google-login-btn" class="neon-btn">
                 <i class="fab fa-google"></i> تسجيل الدخول عبر جوجل
             </button>
+            <p id="auth-error-msg" class="error-box hidden"></p>
         </div>
     </div>
 
@@ -35,13 +37,13 @@
         <!-- القائمة الجانبية (بطاقات) -->
         <aside class="sidebar card">
             <div class="user-profile">
-                <img id="my-avatar" src="" alt="Avatar">
-                <div>
+                <img id="my-avatar" src="https://via.placeholder.com/50/7b2cbf/ffffff?text=U" alt="Avatar">
+                <div class="user-meta">
                     <h4 id="my-name">المستخدم</h4>
                     <span class="status-online">متصل</span>
                 </div>
                 <div class="top-actions">
-                    <button id="sound-toggle-btn" title="تفعيل/كتم الإشعارات الصوتية"><i class="fas fa-bell"></i></button>
+                    <button id="sound-toggle-btn" title="تفعيل/كتم صوت الإشعارات"><i class="fas fa-volume-up"></i></button>
                     <button id="profile-open-btn" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
                     <button id="admin-open-btn" title="لوحة التحكم"><i class="fas fa-shield-alt"></i></button>
                     <button id="logout-btn" title="خروج"><i class="fas fa-sign-out-alt"></i></button>
@@ -73,6 +75,9 @@
                     <h3 id="current-chat-name">الجروب العام (Repo Group)</h3>
                     <span id="current-chat-desc">جميع الأعضاء</span>
                 </div>
+                <button id="clear-chat-btn" class="danger-outline-btn hidden" title="مسح جميع رسائل هذه المحادثة">
+                    <i class="fas fa-trash-alt"></i> مسح المحادثة
+                </button>
             </header>
 
             <div id="messages-container" class="messages-box">
@@ -91,19 +96,26 @@
 
     <!-- نافذة تعديل الملف الشخصي -->
     <div id="profile-modal" class="modal hidden">
-        <div class="card admin-card" style="max-width: 420px;">
+        <div class="card modal-card">
             <div class="modal-header">
                 <h2 class="neon-text">تعديل الملف الشخصي</h2>
                 <button id="close-profile-btn" class="icon-btn"><i class="fas fa-times"></i></button>
             </div>
             <div class="profile-edit-body">
-                <img id="edit-avatar-preview" src="" alt="Preview" class="avatar-preview">
-                <label class="neon-btn" style="cursor: pointer; font-size: 13px;">
-                    <i class="fas fa-camera"></i> تغيير الصورة
+                <div class="avatar-preview-wrap">
+                    <img id="edit-avatar-preview" src="" alt="Preview">
+                    <label for="edit-avatar-input" class="neon-btn small-btn">
+                        <i class="fas fa-camera"></i> تغيير الصورة
+                    </label>
                     <input type="file" id="edit-avatar-input" accept="image/*" hidden>
-                </label>
-                <input type="text" id="edit-name-input" placeholder="الاسم الجديد...">
-                <button id="save-profile-btn" class="neon-btn" style="width: 100%; justify-content: center;">حفظ التعديلات</button>
+                </div>
+                <div class="form-group">
+                    <label>الاسم المعروض:</label>
+                    <input type="text" id="edit-name-input" placeholder="أدخل اسمك الجديد...">
+                </div>
+                <button id="save-profile-btn" class="neon-btn full-width">
+                    <i class="fas fa-save"></i> حفظ التغييرات
+                </button>
             </div>
         </div>
     </div>
@@ -117,8 +129,8 @@
             </div>
             
             <div id="admin-login-section">
-                <p style="margin-bottom: 10px;">أدخل كلمة مرور المطور للوصول:</p>
-                <div style="display: flex; gap: 10px;">
+                <p>أدخل كلمة مرور المطور للوصول:</p>
+                <div class="admin-pass-row">
                     <input type="password" id="admin-pass-input" placeholder="كلمة المرور...">
                     <button id="admin-verify-btn" class="neon-btn">دخول</button>
                 </div>
@@ -130,9 +142,10 @@
                         <span>إجمالي الأعضاء</span>
                         <h3 id="total-users-count">0</h3>
                     </div>
-                    <button id="clear-chat-btn" class="ban-btn" style="padding: 10px 15px;">
-                        <i class="fas fa-trash-alt"></i> مسح رسائل المحادثة الحالية
-                    </button>
+                    <div class="stat-card">
+                        <span>وضع المطور</span>
+                        <h3 style="color: #05d5fa;">مفعّل (يمكنك حذف أي رسالة)</h3>
+                    </div>
                 </div>
                 <div class="admin-users-list" id="admin-users-container">
                     <!-- قائمة التحكم بالحسابات -->

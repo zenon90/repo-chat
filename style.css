@@ -57,7 +57,7 @@ body {
     background: linear-gradient(45deg, var(--purple-primary), #9d4edd);
     color: white;
     border: none;
-    padding: 10px 20px;
+    padding: 12px 24px;
     border-radius: 12px;
     font-weight: bold;
     cursor: pointer;
@@ -65,6 +65,7 @@ body {
     transition: 0.3s;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
 }
 
@@ -73,22 +74,56 @@ body {
     box-shadow: 0 0 18px var(--purple-neon);
 }
 
+.small-btn { padding: 8px 16px; font-size: 13px; }
+.full-width { width: 100%; }
+
 /* شاشة الدخول */
 .auth-card, .banned-card {
     padding: 40px;
     text-align: center;
-    max-width: 400px;
+    max-width: 420px;
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
     align-items: center;
+}
+
+.logo-badge {
+    width: 70px;
+    height: 70px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #5a189a, #9d4edd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: var(--neon-glow);
+}
+
+.auth-subtitle {
+    font-size: 17px;
+    color: var(--purple-neon);
+    font-weight: 600;
+}
+
+.error-box {
+    background: rgba(255, 42, 109, 0.15);
+    border: 1px solid var(--danger);
+    color: #ff8fa3;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    width: 100%;
+    line-height: 1.5;
+    direction: ltr;
+    text-align: left;
 }
 
 /* تخطيط التطبيق */
 #app-screen {
     display: grid;
-    grid-template-columns: 330px 1fr;
+    grid-template-columns: 340px 1fr;
     gap: 15px;
     max-width: 1400px;
     margin: auto;
@@ -112,12 +147,24 @@ body {
 }
 
 .user-profile img {
-    width: 42px;
-    height: 42px;
+    width: 45px;
+    height: 45px;
     border-radius: 50%;
+    object-fit: cover;
     border: 2px solid var(--purple-neon);
     box-shadow: var(--neon-glow);
-    object-fit: cover;
+}
+
+.user-meta {
+    overflow: hidden;
+}
+
+.user-meta h4 {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 105px;
 }
 
 .status-online {
@@ -128,15 +175,15 @@ body {
 .top-actions {
     margin-right: auto;
     display: flex;
-    gap: 5px;
+    gap: 6px;
 }
 
 .top-actions button, .icon-btn {
     background: rgba(157, 78, 221, 0.2);
     border: 1px solid rgba(199, 125, 255, 0.3);
     color: var(--purple-neon);
-    width: 34px;
-    height: 34px;
+    width: 35px;
+    height: 35px;
     border-radius: 10px;
     cursor: pointer;
     transition: 0.2s;
@@ -148,6 +195,11 @@ body {
 .top-actions button:hover, .icon-btn:hover {
     background: var(--purple-primary);
     color: white;
+}
+
+.top-actions button.muted {
+    color: var(--danger);
+    border-color: rgba(255, 42, 109, 0.4);
 }
 
 .chats-list h3 {
@@ -185,6 +237,7 @@ body {
     justify-content: center;
     background: var(--purple-primary);
     object-fit: cover;
+    flex-shrink: 0;
 }
 
 .chat-info h4 { font-size: 15px; }
@@ -202,6 +255,25 @@ body {
     padding: 15px 20px;
     border-bottom: 1px solid rgba(199, 125, 255, 0.2);
     background: rgba(24, 12, 46, 0.8);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.danger-outline-btn {
+    background: rgba(255, 42, 109, 0.15);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 6px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.danger-outline-btn:hover {
+    background: var(--danger);
+    color: white;
 }
 
 .messages-box {
@@ -215,7 +287,7 @@ body {
 
 /* بطاقة الرسالة */
 .message-card {
-    max-width: 70%;
+    max-width: 72%;
     padding: 12px 16px;
     border-radius: 16px;
     background: #240046;
@@ -231,7 +303,7 @@ body {
     box-shadow: 0 4px 15px rgba(123, 44, 191, 0.3);
 }
 
-.msg-header {
+.msg-header-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -260,8 +332,10 @@ body {
 
 .message-card img, .message-card video {
     max-width: 100%;
+    max-height: 280px;
     border-radius: 10px;
     margin-top: 6px;
+    display: block;
 }
 
 .message-card audio {
@@ -289,7 +363,7 @@ body {
     width: 100%;
 }
 
-.chat-input-area input[type="text"]:focus, #edit-name-input:focus {
+.chat-input-area input[type="text"]:focus, #edit-name-input:focus, #admin-pass-input:focus {
     border-color: var(--purple-neon);
     box-shadow: 0 0 8px rgba(199, 125, 255, 0.4);
 }
@@ -306,11 +380,11 @@ body {
     100% { transform: scale(1); }
 }
 
-/* النوافذ المنبثقة (الملف الشخصي ولوحة التحكم) */
+/* النوافذ المنبثقة (تعديل الملف الشخصي ولوحة التحكم) */
 .modal {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.82);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -318,54 +392,86 @@ body {
     padding: 15px;
 }
 
-.admin-card {
+.admin-card, .modal-card {
     width: 100%;
-    max-width: 600px;
+    max-width: 550px;
     padding: 25px;
     max-height: 85vh;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 18px;
 }
 
 .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-bottom: 1px solid rgba(199, 125, 255, 0.2);
+    padding-bottom: 12px;
 }
 
 .profile-edit-body {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 15px;
+    gap: 18px;
 }
 
-.avatar-preview {
+.avatar-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatar-preview-wrap img {
     width: 90px;
     height: 90px;
     border-radius: 50%;
+    object-fit: cover;
     border: 3px solid var(--purple-neon);
     box-shadow: var(--neon-glow);
-    object-fit: cover;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.admin-pass-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
 }
 
 .admin-stats {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: rgba(36, 0, 70, 0.6);
-    padding: 12px 16px;
-    border-radius: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
     margin-bottom: 12px;
 }
+
+.stat-card {
+    background: #240046;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(199, 125, 255, 0.2);
+}
+
+.stat-card span { font-size: 12px; color: var(--text-muted); }
+.stat-card h3 { font-size: 18px; margin-top: 4px; }
 
 .admin-users-list {
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: 50vh;
+    max-height: 45vh;
 }
 
 .admin-user-row {
@@ -378,12 +484,12 @@ body {
     border: 1px solid rgba(199, 125, 255, 0.2);
 }
 
-.ban-btn { background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-.unban-btn { background: #00b4d8; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+.ban-btn { background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.unban-btn { background: #00b4d8; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
 .del-btn { background: #4a4e69; color: white; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; margin-right: 5px; }
 
 @media (max-width: 768px) {
     #app-screen { grid-template-columns: 1fr; }
-    .sidebar { height: auto; max-height: 35vh; }
-    .chat-area { height: 60vh; }
+    .sidebar { height: auto; max-height: 36vh; }
+    .chat-area { height: 59vh; }
 }

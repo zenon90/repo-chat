@@ -1,4 +1,24 @@
-// إعدادات Firebase الخاصة بمشروعك
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getDatabase,
+  ref,
+  set,
+  push,
+  update,
+  remove,
+  onValue,
+  onDisconnect,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyA5A1Rmft-3Mv_eQOA6yRxJLUum9NzeF1E",
   authDomain: "zeus-chat-90.firebaseapp.com",
@@ -10,581 +30,731 @@ const firebaseConfig = {
   measurementId: "G-SCQK5VZRB2"
 };
 
-// تهيئة Firebase
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.database();
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
 
-// المتغيرات العامة
+// ضع بريد المطور هنا لتفعيل زر لوحة التحكم
+const DEV_EMAIL = "zenon90@gmail.com";
+
 let currentUser = null;
-let currentUserData = null;
-let currentChatId = "global";
-let currentChatUser = null;
-let messagesListener = null;
-let usersCache = {};
-let replyToMessage = null;
+let allUsers = {};
+let activeChat = { type: "group", id: "group", name: "الجروب العام" };
+let messagesUnsubscribe = null;
+let replyContext = null;
+let pendingMedia = null;
 let forwardMessageData = null;
-let isViewOnceMode = false;
 
-// عناصر الواجهة
-const authScreen = document.getElementById("auth-screen");
-const appScreen = document.getElementById("app-screen");
-const authError = document.getElementById("auth-error");
+// عناصر DOM
+const authScreen = document.getElementById("authScreen");
+const appScreen = document.getElementById("appScreen");
+const authError = document.getElementById("authError");
+const displayNameInput = document.getElementById("displayNameInput");
+const emailInput = document.getElementById("emailInput");
+const passwordInput = document.getElementById("passwordInput");
+const loginBtn = document.getElementById("loginBtn");
+const registerBtn = document.getElementById("registerBtn");
+
+const sidebar = document.getElementById("sidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+const menuToggleBtn = document.getElementById("menuToggleBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const devPanelBtn = document.getElementById("devPanelBtn");
+
+const myAvatar = document.getElementById("myAvatar");
+const myNameDisplay = document.getElementById("myNameDisplay");
+const myStatusText = document.getElementById("myStatusText");
+
+const groupChatItem = document.getElementById("groupChatItem");
+const onlineCountBadge = document.getElementById("onlineCountBadge");
+const usersCount = document.getElementById("usersCount");
+const usersList = document.getElementById("usersList");
+
+const activeChatAvatar = document.getElementById("activeChatAvatar");
+const activeChatDot = document.getElementById("activeChatDot");
+const activeChatTitle = document.getElementById("activeChatTitle");
+const activeChatSubtitle = document.getElementById("activeChatSubtitle");
+const messagesContainer = document.getElementById("messagesContainer");
+
+const replyBar = document.getElementById("replyBar");
+const replyToName = document.getElementById("replyToName");
+const replyToText = document.getElementById("replyToText");
+const cancelReplyBtn = document.getElementById("cancelReplyBtn");
+
+const mediaInput = document.getElementById("mediaInput");
+const attachBtn = document.getElementById("attachBtn");
+const mediaPreviewBar = document.getElementById("mediaPreviewBar");
+const mediaPreviewName = document.getElementById("mediaPreviewName");
+const viewOnceCheckbox = document.getElementById("viewOnceCheckbox");
+const cancelMediaBtn = document.getElementById("cancelMediaBtn");
+
+const messageInput = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+
+const forwardModal = document.getElementById("forwardModal");
+const closeForwardModalBtn = document.getElementById("closeForwardModalBtn");
+const forwardTargetsList = document.getElementById("forwardTargetsList");
+
+const mediaViewerModal = document.getElementById("mediaViewerModal");
+const mediaViewerTitle = document.getElementById("mediaViewerTitle");
+const mediaViewerBody = document.getElementById("mediaViewerBody");
+const downloadMediaLink = document.getElementById("downloadMediaLink");
+const closeMediaViewerBtn = document.getElementById("closeMediaViewerBtn");
+
+const devModal = document.getElementById("devModal");
+const closeDevModalBtn = document.getElementById("closeDevModalBtn");
+const clearGroupChatBtn = document.getElementById("clearGroupChatBtn");
 
 // تنسيق وقت آخر ظهور
 function formatLastSeen(timestamp) {
   if (!timestamp) return "غير متصل";
   const date = new Date(timestamp);
   const now = new Date();
-  const timeStr = date.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
 
-  const isToday = date.toDateString() === now.toDateString();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const isYesterday = date.toDateString() === yesterday.toDateString();
+  const timeStr = date.toLocaleTimeString("ar-EG", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 
-  if (isToday) return `آخر ظهور اليوم الساعة ${timeStr}`;
-  if (isYesterday) return `آخر ظهور أمس الساعة ${timeStr}`;
-  return `آخر ظهور ${date.toLocaleDateString("ar-EG")} الساعة ${timeStr}`;
+  if (isToday) {
+    return `آخر ظهور: اليوم الساعة ${timeStr}`;
+  }
+  const dateStr = date.toLocaleDateString("ar-EG", {
+    month: "short",
+    day: "numeric"
+  });
+  return `آخر ظهور: ${dateStr} الساعة ${timeStr}`;
 }
 
-// توليد صورة رمزية افتراضية
-function getDefaultAvatar(name) {
-  const letter = (name || "U").charAt(0).toUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#3b82f6"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="45" font-family="Arial">${letter}</text></svg>`;
-  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+function showAuthError(msg) {
+  authError.textContent = msg;
+  authError.classList.remove("hidden");
 }
 
-// 1. نظام تسجيل الدخول وإنشاء الحساب
-document.getElementById("btn-login").addEventListener("click", async () => {
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value.trim();
+function clearAuthError() {
   authError.textContent = "";
+  authError.classList.add("hidden");
+}
+
+function translateFirebaseError(code) {
+  switch (code) {
+    case "auth/invalid-email":
+      return "صيغة البريد الإلكتروني غير صحيحة.";
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+      return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+    case "auth/email-already-in-use":
+      return "هذا البريد الإلكتروني مسجل بالفعل.";
+    case "auth/weak-password":
+      return "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
+    default:
+      return "حدث خطأ أثناء الاتصال: " + code;
+  }
+}
+
+// تسجيل الدخول
+loginBtn.addEventListener("click", async () => {
+  clearAuthError();
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
   if (!email || !password) {
-    authError.textContent = "يرجى إدخال البريد الإلكتروني وكلمة المرور.";
+    showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
     return;
   }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "جاري الدخول...";
   try {
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    await auth.signInWithEmailAndPassword(email, password);
+    await signInWithEmailAndPassword(auth, email, password);
   } catch (err) {
-    authError.textContent = "خطأ في تسجيل الدخول: " + err.message;
+    showAuthError(translateFirebaseError(err.code));
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "تسجيل الدخول";
   }
 });
 
-document.getElementById("btn-register").addEventListener("click", async () => {
-  const name = document.getElementById("auth-name").value.trim();
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value.trim();
-  authError.textContent = "";
-  if (!name || !email || !password) {
-    authError.textContent = "يرجى إدخال الاسم والبريد الإلكتروني وكلمة المرور.";
+// إنشاء حساب جديد
+registerBtn.addEventListener("click", async () => {
+  clearAuthError();
+  const name = displayNameInput.value.trim();
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!name) {
+    showAuthError("يرجى كتابة الاسم المستعار لإنشاء الحساب.");
     return;
   }
+  if (!email || !password) {
+    showAuthError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+    return;
+  }
+
+  registerBtn.disabled = true;
+  registerBtn.textContent = "جاري الإنشاء...";
   try {
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const cred = await auth.createUserWithEmailAndPassword(email, password);
-    const avatar = getDefaultAvatar(name);
-    await cred.user.updateProfile({ displayName: name, photoURL: avatar });
-    await db.ref(`users/${cred.user.uid}`).set({
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: name });
+    await set(ref(db, `users/${cred.user.uid}`), {
       uid: cred.user.uid,
       name: name,
       email: email,
-      avatar: avatar,
       online: true,
-      lastSeen: firebase.database.ServerValue.TIMESTAMP
+      lastSeen: serverTimestamp()
     });
   } catch (err) {
-    authError.textContent = "خطأ في إنشاء الحساب: " + err.message;
+    showAuthError(translateFirebaseError(err.code));
+  } finally {
+    registerBtn.disabled = false;
+    registerBtn.textContent = "إنشاء حساب جديد";
   }
 });
 
-document.getElementById("btn-logout").addEventListener("click", async () => {
+// تسجيل الخروج
+logoutBtn.addEventListener("click", async () => {
   if (currentUser) {
-    await db.ref(`users/${currentUser.uid}`).update({
-      online: false,
-      lastSeen: firebase.database.ServerValue.TIMESTAMP
-    });
+    try {
+      await update(ref(db, `users/${currentUser.uid}`), {
+        online: false,
+        lastSeen: serverTimestamp()
+      });
+    } catch (_) {}
   }
-  await auth.signOut();
+  await signOut(auth);
 });
 
-// 2. مراقبة حالة المصادقة ونظام متصل الآن / آخر ظهور اللحظي
-auth.onAuthStateChanged(async (user) => {
-  if (!user) {
-    currentUser = null;
-    authScreen.classList.remove("hidden");
-    appScreen.classList.add("hidden");
-    return;
-  }
+// نظام الاتصال اللحظي (Presence System)
+function setupPresence(user) {
+  const userStatusRef = ref(db, `users/${user.uid}`);
+  const connectedRef = ref(db, ".info/connected");
 
-  currentUser = user;
-  authScreen.classList.add("hidden");
-  appScreen.classList.remove("hidden");
+  const fallbackName =
+    user.displayName || (user.email ? user.email.split("@")[0] : "مستخدم");
 
-  const userRef = db.ref(`users/${user.uid}`);
-  const snap = await userRef.once("value");
-  const displayName = user.displayName || user.email.split("@")[0];
-  const avatar = user.photoURL || getDefaultAvatar(displayName);
+  onValue(connectedRef, (snap) => {
+    if (snap.val() === true) {
+      // ضبط حالة الانفصال التلقائي عند إغلاق الصفحة أو انقطاع الإنترنت
+      onDisconnect(userStatusRef)
+        .update({
+          online: false,
+          lastSeen: serverTimestamp()
+        })
+        .then(() => {
+          // تحديث الحالة الحالية إلى متصل الآن مع ضمان وجود بيانات المستخدم
+          update(userStatusRef, {
+            uid: user.uid,
+            name: fallbackName,
+            email: user.email || "",
+            online: true,
+            lastSeen: serverTimestamp()
+          });
+        });
 
-  if (!snap.exists()) {
-    currentUserData = {
-      uid: user.uid,
-      name: displayName,
-      email: user.email,
-      avatar: avatar,
-      online: true,
-      lastSeen: firebase.database.ServerValue.TIMESTAMP
-    };
-    await userRef.set(currentUserData);
-  } else {
-    currentUserData = snap.val();
-  }
-
-  document.getElementById("my-name").textContent = currentUserData.name || displayName;
-  document.getElementById("my-avatar").src = currentUserData.avatar || avatar;
-
-  // إظهار زر لوحة المطور للمسؤول
-  if (user.email === "zeus@admin.com" || currentUserData.isAdmin) {
-    document.getElementById("btn-admin-panel").classList.remove("hidden");
-  }
-
-  // نظام Presence اللحظي (متصل الآن / آخر ظهور)
-  const connectedRef = db.ref(".info/connected");
-  connectedRef.on("value", (connectedSnap) => {
-    if (connectedSnap.val() === true) {
-      userRef.onDisconnect().update({
-        online: false,
-        lastSeen: firebase.database.ServerValue.TIMESTAMP
-      });
-      userRef.update({
-        online: true,
-        lastSeen: firebase.database.ServerValue.TIMESTAMP
-      });
+      myStatusText.textContent = "متصل الآن";
+      myStatusText.classList.add("online-text");
+    } else {
+      myStatusText.textContent = "جاري إعادة الاتصال...";
+      myStatusText.classList.remove("online-text");
     }
   });
+}
 
-  // تحميل الأعضاء وفتح الجروب العام تلقائياً
-  listenToUsers();
-  openChat("global", null);
+// مراقبة حالة المصادقة
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    const displayName =
+      user.displayName || (user.email ? user.email.split("@")[0] : "مستخدم");
+
+    myNameDisplay.textContent = displayName;
+    myAvatar.textContent = displayName.charAt(0).toUpperCase();
+
+    if (user.email && user.email.toLowerCase() === DEV_EMAIL.toLowerCase()) {
+      devPanelBtn.classList.remove("hidden");
+    } else {
+      devPanelBtn.classList.add("hidden");
+    }
+
+    authScreen.classList.add("hidden");
+    appScreen.classList.remove("hidden");
+
+    setupPresence(user);
+    listenToUsers();
+    switchToGroupChat();
+  } else {
+    currentUser = null;
+    if (messagesUnsubscribe) {
+      messagesUnsubscribe();
+      messagesUnsubscribe = null;
+    }
+    appScreen.classList.add("hidden");
+    authScreen.classList.remove("hidden");
+  }
 });
 
-// 3. الاستماع لقائمة الأعضاء وتحديث حالة الاتصال وآخر ظهور لحظياً
+// الاستماع لقائمة الأعضاء وحالتهم اللحظية
 function listenToUsers() {
-  db.ref("users").on("value", (snapshot) => {
-    const usersListEl = document.getElementById("users-list");
-    usersListEl.innerHTML = "";
-    usersCache = {};
-    let onlineCount = 0;
+  const usersRef = ref(db, "users");
+  onValue(usersRef, (snapshot) => {
+    allUsers = snapshot.val() || {};
+    renderUsersList();
+    updateActiveHeaderStatus();
+  });
+}
 
-    snapshot.forEach((child) => {
-      const u = child.val();
-      usersCache[u.uid] = u;
-      if (u.online) onlineCount++;
+function renderUsersList() {
+  usersList.innerHTML = "";
+  const entries = Object.values(allUsers);
+  let onlineCount = 0;
 
-      // تحديث الهيدر إذا كنا في محادثة خاصة مع هذا الشخص
-      if (currentChatUser && currentChatUser.uid === u.uid) {
-        currentChatUser = u;
-        updateChatHeaderStatus(u);
-      }
+  entries.forEach((u) => {
+    if (u.online === true) onlineCount++;
+  });
 
-      if (u.uid === currentUser.uid) return;
+  onlineCountBadge.textContent = `${onlineCount} متصل`;
 
-      const item = document.createElement("div");
-      item.className = "chat-item" + (currentChatUser && currentChatUser.uid === u.uid ? " active" : "");
-      const statusText = u.online ? "متصل الآن" : formatLastSeen(u.lastSeen);
-      const statusClass = u.online ? "online-text" : "offline-text";
+  const otherUsers = entries.filter((u) => currentUser && u.uid !== currentUser.uid);
+  usersCount.textContent = otherUsers.length;
 
-      item.innerHTML = `
-        <div class="avatar-wrapper">
-          <img src="${u.avatar || getDefaultAvatar(u.name)}" alt="${u.name}" />
-          <span class="status-dot ${u.online ? "online" : ""}"></span>
+  // ترتيب المتصلين أولاً
+  otherUsers.sort((a, b) => (b.online === true ? 1 : 0) - (a.online === true ? 1 : 0));
+
+  otherUsers.forEach((u) => {
+    const isOnline = u.online === true;
+    const item = document.createElement("div");
+    item.className =
+      "chat-item" +
+      (activeChat.type === "private" && activeChat.id === u.uid ? " active" : "");
+
+    const initial = (u.name || "؟").charAt(0).toUpperCase();
+    const statusLabel = isOnline ? "متصل الآن" : formatLastSeen(u.lastSeen);
+
+    item.innerHTML = `
+      <div class="avatar-wrapper">
+        <div class="avatar">${initial}</div>
+        <span class="status-dot ${isOnline ? "online" : ""}"></span>
+      </div>
+      <div class="chat-item-info">
+        <div class="chat-item-top">
+          <span class="chat-item-name">${escapeHtml(u.name || "مستخدم")}</span>
         </div>
-        <div class="chat-item-info">
-          <div class="chat-item-top">
-            <h4>${escapeHtml(u.name)}</h4>
-          </div>
-          <p class="chat-item-sub ${statusClass}">${statusText}</p>
+        <div class="chat-item-sub ${isOnline ? "online-text" : ""}">${statusLabel}</div>
+      </div>
+    `;
+
+    item.addEventListener("click", () => {
+      switchToPrivateChat(u);
+      closeSidebarMobile();
+    });
+
+    usersList.appendChild(item);
+  });
+}
+
+function updateActiveHeaderStatus() {
+  if (activeChat.type === "group") {
+    const onlineCount = Object.values(allUsers).filter((u) => u.online === true).length;
+    activeChatDot.classList.add("hidden");
+    activeChatSubtitle.textContent = `${onlineCount} متصل الآن في الجروب`;
+    activeChatSubtitle.className = "chat-header-status online-text";
+  } else if (activeChat.type === "private") {
+    const target = allUsers[activeChat.id];
+    const isOnline = target && target.online === true;
+    activeChatDot.classList.remove("hidden");
+    if (isOnline) {
+      activeChatDot.classList.add("online");
+      activeChatSubtitle.textContent = "متصل الآن";
+      activeChatSubtitle.className = "chat-header-status online-text";
+    } else {
+      activeChatDot.classList.remove("online");
+      activeChatSubtitle.textContent = formatLastSeen(target ? target.lastSeen : null);
+      activeChatSubtitle.className = "chat-header-status";
+    }
+  }
+}
+
+function getPrivateChatId(uid1, uid2) {
+  return uid1 < uid2 ? `${uid1}_${uid2}` : `${uid2}_${uid1}`;
+}
+
+function switchToGroupChat() {
+  activeChat = { type: "group", id: "group", name: "الجروب العام" };
+  groupChatItem.classList.add("active");
+  renderUsersList();
+
+  activeChatAvatar.textContent = "🌐";
+  activeChatAvatar.classList.add("group-avatar");
+  activeChatTitle.textContent = "الجروب العام";
+  updateActiveHeaderStatus();
+
+  subscribeToMessages("messages/group");
+}
+
+function switchToPrivateChat(targetUser) {
+  activeChat = {
+    type: "private",
+    id: targetUser.uid,
+    name: targetUser.name || "مستخدم"
+  };
+  groupChatItem.classList.remove("active");
+  renderUsersList();
+
+  activeChatAvatar.textContent = activeChat.name.charAt(0).toUpperCase();
+  activeChatAvatar.classList.remove("group-avatar");
+  activeChatTitle.textContent = activeChat.name;
+  updateActiveHeaderStatus();
+
+  const roomId = getPrivateChatId(currentUser.uid, targetUser.uid);
+  subscribeToMessages(`messages/private/${roomId}`);
+}
+
+groupChatItem.addEventListener("click", () => {
+  switchToGroupChat();
+  closeSidebarMobile();
+});
+
+// الاستماع للرسائل
+function subscribeToMessages(path) {
+  if (messagesUnsubscribe) {
+    messagesUnsubscribe();
+  }
+  const msgRef = ref(db, path);
+  messagesUnsubscribe = onValue(msgRef, (snapshot) => {
+    const data = snapshot.val() || {};
+    renderMessages(data, path);
+  });
+}
+
+function renderMessages(data, path) {
+  messagesContainer.innerHTML = "";
+  const entries = Object.entries(data);
+
+  entries.forEach(([key, msg]) => {
+    const isMine = currentUser && msg.senderId === currentUser.uid;
+    const row = document.createElement("div");
+    row.className = "message-row" + (isMine ? " mine" : "");
+
+    const timeStr = msg.timestamp
+      ? new Date(msg.timestamp).toLocaleTimeString("ar-EG", {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      : "";
+
+    let replyHtml = "";
+    if (msg.replyTo) {
+      replyHtml = `
+        <div class="reply-quote">
+          <span class="reply-quote-name">${escapeHtml(msg.replyTo.senderName)}</span>
+          <span>${escapeHtml(msg.replyTo.text || "مرفق")}</span>
         </div>
       `;
-
-      item.addEventListener("click", () => {
-        const privateId = [currentUser.uid, u.uid].sort().join("_");
-        openChat(privateId, u);
-        document.getElementById("sidebar").classList.remove("open");
-      });
-
-      usersListEl.appendChild(item);
-    });
-
-    if (currentChatId === "global") {
-      document.getElementById("header-subtitle").textContent = `${onlineCount} متصل الآن • دردشة جماعية`;
-      document.getElementById("header-subtitle").classList.add("is-online");
     }
-  });
-}
 
-function updateChatHeaderStatus(u) {
-  const subEl = document.getElementById("header-subtitle");
-  const dotEl = document.getElementById("header-status-dot");
-  dotEl.classList.remove("hidden");
+    let forwardedHtml = msg.forwarded
+      ? `<span class="forwarded-tag">↪ رسالة معاد توجيهها</span>`
+      : "";
 
-  if (u.online) {
-    subEl.textContent = "متصل الآن";
-    subEl.classList.add("is-online");
-    dotEl.classList.add("online");
-  } else {
-    subEl.textContent = formatLastSeen(u.lastSeen);
-    subEl.classList.remove("is-online");
-    dotEl.classList.remove("online");
-  }
-}
-
-// 4. فتح محادثة (عامة أو خاصة)
-document.getElementById("global-chat-item").addEventListener("click", () => {
-  openChat("global", null);
-  document.getElementById("sidebar").classList.remove("open");
-});
-
-function openChat(chatId, targetUser) {
-  currentChatId = chatId;
-  currentChatUser = targetUser;
-  cancelReply();
-
-  // تحديث التحديد في القائمة الجانبية
-  document.querySelectorAll(".chat-item").forEach((el) => el.classList.remove("active"));
-  if (chatId === "global") {
-    document.getElementById("global-chat-item").classList.add("active");
-    document.getElementById("header-title").textContent = "الجروب العام";
-    document.getElementById("header-avatar").classList.add("hidden");
-    document.getElementById("header-group-icon").classList.remove("hidden");
-    document.getElementById("header-status-dot").classList.add("hidden");
-    document.getElementById("btn-clear-chat").classList.add("hidden");
-  } else if (targetUser) {
-    document.getElementById("header-title").textContent = targetUser.name;
-    document.getElementById("header-avatar").src = targetUser.avatar || getDefaultAvatar(targetUser.name);
-    document.getElementById("header-avatar").classList.remove("hidden");
-    document.getElementById("header-group-icon").classList.add("hidden");
-    document.getElementById("btn-clear-chat").classList.remove("hidden");
-    updateChatHeaderStatus(targetUser);
-  }
-
-  // الاستماع للرسائل
-  if (messagesListener) {
-    messagesListener.off();
-  }
-
-  const container = document.getElementById("messages-container");
-  container.innerHTML = "";
-
-  messagesListener = db.ref(`messages/${chatId}`).limitToLast(100);
-  messagesListener.on("child_added", (snap) => {
-    renderMessage(snap.key, snap.val());
-  });
-
-  messagesListener.on("child_changed", (snap) => {
-    const existing = document.getElementById(`msg-${snap.key}`);
-    if (existing) existing.remove();
-    renderMessage(snap.key, snap.val());
-  });
-
-  messagesListener.on("child_removed", (snap) => {
-    const existing = document.getElementById(`msg-${snap.key}`);
-    if (existing) existing.remove();
-  });
-}
-
-// 5. عرض الرسالة في الشاشة
-function renderMessage(msgId, msg) {
-  const container = document.getElementById("messages-container");
-  const isMine = msg.senderId === currentUser.uid;
-  const bubble = document.createElement("div");
-  bubble.id = `msg-${msgId}`;
-  bubble.className = "message-bubble" + (isMine ? " mine" : "");
-
-  let html = "";
-  if (!isMine) {
-    html += `<div class="msg-sender">${escapeHtml(msg.senderName)}</div>`;
-  }
-  if (msg.forwarded) {
-    html += `<div class="msg-forwarded">↪️ رسالة مُعاد توجيهها</div>`;
-  }
-  if (msg.replyTo) {
-    html += `<div class="msg-reply-quote"><strong>${escapeHtml(msg.replyTo.senderName)}:</strong> ${escapeHtml(msg.replyTo.text)}</div>`;
-  }
-
-  // محتوى الرسالة (نص أو وسائط أو عرض لمرة واحدة)
-  if (msg.mediaUrl) {
-    if (msg.viewOnce) {
-      const openedBy = msg.openedBy || {};
-      if (openedBy[currentUser.uid] && !isMine) {
-        html += `<div class="view-once-opened">🚫 تم فتح الوسائط (عرض لمرة واحدة)</div>`;
+    let mediaHtml = "";
+    if (msg.mediaUrl) {
+      if (msg.viewOnce) {
+        if (msg.viewedBy && msg.viewedBy[currentUser.uid]) {
+          mediaHtml = `<div class="message-text" style="opacity:0.6;">💣 تم فتح الوسائط (عرض لمرة واحدة)</div>`;
+        } else {
+          mediaHtml = `<button type="button" class="view-once-btn" data-action="view-once">💣 اضغط للعرض لمرة واحدة</button>`;
+        }
+      } else if (msg.mediaType && msg.mediaType.startsWith("video")) {
+        mediaHtml = `<div class="message-media"><video src="${msg.mediaUrl}" controls></video></div>`;
       } else {
-        html += `<button type="button" class="view-once-btn" data-action="view-once">👁️‍🗨️ عرض لمرة واحدة</button>`;
-      }
-    } else {
-      if (msg.mediaType && msg.mediaType.startsWith("video")) {
-        html += `<video src="${msg.mediaUrl}" controls class="msg-media"></video>`;
-      } else {
-        html += `<img src="${msg.mediaUrl}" alt="صورة" class="msg-media" data-action="preview" />`;
+        mediaHtml = `<div class="message-media"><img src="${msg.mediaUrl}" alt="صورة" data-action="preview-media" /></div>`;
       }
     }
-  }
 
-  if (msg.text) {
-    html += `<div class="msg-text">${escapeHtml(msg.text)}</div>`;
-  }
-
-  const time = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "";
-  html += `
-    <div class="msg-footer">
-      <span>${time}</span>
-      <div class="msg-actions">
-        <button type="button" class="msg-action-btn" data-action="reply">رد</button>
-        <button type="button" class="msg-action-btn" data-action="forward">توجيه</button>
-        ${isMine ? `<button type="button" class="msg-action-btn" data-action="delete">حذف</button>` : ""}
+    row.innerHTML = `
+      ${!isMine ? `<div class="message-sender">${escapeHtml(msg.senderName || "عضو")}</div>` : ""}
+      <div class="message-bubble">
+        ${forwardedHtml}
+        ${replyHtml}
+        ${mediaHtml}
+        ${msg.text ? `<div class="message-text">${escapeHtml(msg.text)}</div>` : ""}
+        <div class="message-footer">
+          <button type="button" class="msg-action-btn" data-action="reply" title="رد">↩</button>
+          <button type="button" class="msg-action-btn" data-action="forward" title="إعادة توجيه">↪</button>
+          ${isMine ? `<button type="button" class="msg-action-btn" data-action="delete" title="حذف">🗑</button>` : ""}
+          <span>${timeStr}</span>
+        </div>
       </div>
-    </div>
-  `;
+    `;
 
-  bubble.innerHTML = html;
+    // ربط أزرار الرسالة
+    const replyBtn = row.querySelector('[data-action="reply"]');
+    if (replyBtn) {
+      replyBtn.addEventListener("click", () => {
+        replyContext = {
+          senderName: msg.senderName || "عضو",
+          text: msg.text || "وسائط"
+        };
+        replyToName.textContent = replyContext.senderName;
+        replyToText.textContent = replyContext.text;
+        replyBar.classList.remove("hidden");
+        messageInput.focus();
+      });
+    }
 
-  // ربط أزرار الرسالة بشكل مباشر ومستقل
-  const replyBtn = bubble.querySelector('[data-action="reply"]');
-  if (replyBtn) {
-    replyBtn.addEventListener("click", () => setReply(msg));
-  }
+    const forwardBtn = row.querySelector('[data-action="forward"]');
+    if (forwardBtn) {
+      forwardBtn.addEventListener("click", () => {
+        forwardMessageData = {
+          text: msg.text || "",
+          mediaUrl: msg.viewOnce ? null : msg.mediaUrl || null,
+          mediaType: msg.mediaType || null
+        };
+        openForwardModal();
+      });
+    }
 
-  const forwardBtn = bubble.querySelector('[data-action="forward"]');
-  if (forwardBtn) {
-    forwardBtn.addEventListener("click", () => openForwardModal(msg));
-  }
+    const deleteBtn = row.querySelector('[data-action="delete"]');
+    if (deleteBtn) {
+      deleteBtn.addEventListener("click", async () => {
+        await remove(ref(db, `${path}/${key}`));
+      });
+    }
 
-  const deleteBtn = bubble.querySelector('[data-action="delete"]');
-  if (deleteBtn) {
-    deleteBtn.addEventListener("click", () => {
-      db.ref(`messages/${currentChatId}/${msgId}`).remove();
-    });
-  }
+    const previewImg = row.querySelector('[data-action="preview-media"]');
+    if (previewImg) {
+      previewImg.addEventListener("click", () => {
+        openMediaViewer(msg.mediaUrl, msg.mediaType, false);
+      });
+    }
 
-  const previewImg = bubble.querySelector('[data-action="preview"]');
-  if (previewImg) {
-    previewImg.addEventListener("click", () => openMediaModal(msg.mediaUrl, msg.mediaType, false));
-  }
+    const viewOnceBtn = row.querySelector('[data-action="view-once"]');
+    if (viewOnceBtn) {
+      viewOnceBtn.addEventListener("click", async () => {
+        openMediaViewer(msg.mediaUrl, msg.mediaType, true);
+        await update(ref(db, `${path}/${key}/viewedBy`), {
+          [currentUser.uid]: true
+        });
+      });
+    }
 
-  const viewOnceBtn = bubble.querySelector('[data-action="view-once"]');
-  if (viewOnceBtn) {
-    viewOnceBtn.addEventListener("click", () => {
-      openMediaModal(msg.mediaUrl, msg.mediaType, true);
-      if (!isMine) {
-        db.ref(`messages/${currentChatId}/${msgId}/openedBy/${currentUser.uid}`).set(true);
-      }
-    });
-  }
+    messagesContainer.appendChild(row);
+  });
 
-  container.appendChild(bubble);
-  container.scrollTop = container.scrollHeight;
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
 
-// 6. إرسال الرسائل والملفات
-document.getElementById("btn-send").addEventListener("click", sendTextMessage);
-document.getElementById("message-input").addEventListener("keypress", (e) => {
-  if (e.key === "Enter") sendTextMessage();
-});
+// إرسال رسالة
+async function sendMessage() {
+  if (!currentUser) return;
+  const text = messageInput.value.trim();
+  if (!text && !pendingMedia) return;
 
-async function sendTextMessage() {
-  const input = document.getElementById("message-input");
-  const text = input.value.trim();
-  if (!text || !currentUser) return;
+  const path =
+    activeChat.type === "group"
+      ? "messages/group"
+      : `messages/private/${getPrivateChatId(currentUser.uid, activeChat.id)}`;
 
-  input.value = "";
-  const msgPayload = {
+  const senderName =
+    currentUser.displayName ||
+    (currentUser.email ? currentUser.email.split("@")[0] : "مستخدم");
+
+  const payload = {
     senderId: currentUser.uid,
-    senderName: currentUserData.name || currentUser.email,
+    senderName: senderName,
     text: text,
-    timestamp: firebase.database.ServerValue.TIMESTAMP
+    timestamp: serverTimestamp()
   };
 
-  if (replyToMessage) {
-    msgPayload.replyTo = {
-      senderName: replyToMessage.senderName,
-      text: replyToMessage.text || "وسائط مرفقة"
-    };
-    cancelReply();
+  if (replyContext) {
+    payload.replyTo = replyContext;
   }
 
-  await db.ref(`messages/${currentChatId}`).push(msgPayload);
+  if (pendingMedia) {
+    payload.mediaUrl = pendingMedia.dataUrl;
+    payload.mediaType = pendingMedia.type;
+    payload.viewOnce = viewOnceCheckbox.checked;
+  }
+
+  messageInput.value = "";
+  clearReply();
+  clearPendingMedia();
+
+  const newMsgRef = push(ref(db, path));
+  await set(newMsgRef, payload);
 }
 
-// تبديل وضع العرض لمرة واحدة
-document.getElementById("btn-view-once-toggle").addEventListener("click", (e) => {
-  isViewOnceMode = !isViewOnceMode;
-  e.currentTarget.classList.toggle("active-toggle", isViewOnceMode);
+sendBtn.addEventListener("click", sendMessage);
+messageInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    sendMessage();
+  }
 });
 
-// رفع صورة أو فيديو
-document.getElementById("file-input").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file || !currentUser) return;
+// الرد
+function clearReply() {
+  replyContext = null;
+  replyBar.classList.add("hidden");
+}
+cancelReplyBtn.addEventListener("click", clearReply);
 
-  if (file.size > 5 * 1024 * 1024) {
-    alert("حجم الملف كبير جداً. الحد الأقصى 5 ميجابايت.");
-    e.target.value = "";
+// إرفاق الوسائط
+attachBtn.addEventListener("click", () => {
+  mediaInput.click();
+});
+
+mediaInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) {
+    alert("حجم الملف كبير جداً. الحد الأقصى 4 ميجابايت.");
+    mediaInput.value = "";
     return;
   }
-
   const reader = new FileReader();
-  reader.onload = async (event) => {
-    const base64Data = event.target.result;
-    const msgPayload = {
-      senderId: currentUser.uid,
-      senderName: currentUserData.name || currentUser.email,
-      mediaUrl: base64Data,
-      mediaType: file.type,
-      viewOnce: isViewOnceMode,
-      timestamp: firebase.database.ServerValue.TIMESTAMP
+  reader.onload = () => {
+    pendingMedia = {
+      name: file.name,
+      type: file.type,
+      dataUrl: reader.result
     };
-
-    if (replyToMessage) {
-      msgPayload.replyTo = {
-        senderName: replyToMessage.senderName,
-        text: replyToMessage.text || "وسائط مرفقة"
-      };
-      cancelReply();
-    }
-
-    await db.ref(`messages/${currentChatId}`).push(msgPayload);
-    isViewOnceMode = false;
-    document.getElementById("btn-view-once-toggle").classList.remove("active-toggle");
-    e.target.value = "";
+    mediaPreviewName.textContent = file.name;
+    viewOnceCheckbox.checked = false;
+    mediaPreviewBar.classList.remove("hidden");
   };
   reader.readAsDataURL(file);
 });
 
-// 7. الرد، إعادة التوجيه، المعاينة، والقائمة الجانبية
-function setReply(msg) {
-  replyToMessage = msg;
-  document.getElementById("reply-bar").classList.remove("hidden");
-  document.getElementById("reply-to-name").textContent = `الرد على ${msg.senderName}`;
-  document.getElementById("reply-to-text").textContent = msg.text || "وسائط مرفقة";
-  document.getElementById("message-input").focus();
+function clearPendingMedia() {
+  pendingMedia = null;
+  mediaInput.value = "";
+  mediaPreviewBar.classList.add("hidden");
 }
+cancelMediaBtn.addEventListener("click", clearPendingMedia);
 
-function cancelReply() {
-  replyToMessage = null;
-  document.getElementById("reply-bar").classList.add("hidden");
-}
+// إعادة التوجيه
+function openForwardModal() {
+  forwardTargetsList.innerHTML = "";
 
-document.getElementById("btn-cancel-reply").addEventListener("click", cancelReply);
+  const groupBtn = document.createElement("button");
+  groupBtn.type = "button";
+  groupBtn.className = "btn btn-secondary";
+  groupBtn.textContent = "🌐 الجروب العام";
+  groupBtn.addEventListener("click", () => executeForward("messages/group"));
+  forwardTargetsList.appendChild(groupBtn);
 
-function openMediaModal(url, type, isViewOnce) {
-  const modal = document.getElementById("media-modal");
-  const body = document.getElementById("modal-body");
-  const downloadBtn = document.getElementById("btn-download-media");
-
-  body.innerHTML = "";
-  if (type && type.startsWith("video")) {
-    body.innerHTML = `<video src="${url}" controls autoplay></video>`;
-  } else {
-    body.innerHTML = `<img src="${url}" alt="معاينة" />`;
-  }
-
-  if (isViewOnce) {
-    downloadBtn.classList.add("hidden");
-  } else {
-    downloadBtn.classList.remove("hidden");
-    downloadBtn.href = url;
-  }
-
-  modal.classList.remove("hidden");
-}
-
-document.getElementById("btn-close-modal").addEventListener("click", () => {
-  document.getElementById("media-modal").classList.add("hidden");
-  document.getElementById("modal-body").innerHTML = "";
-});
-
-function openForwardModal(msg) {
-  forwardMessageData = msg;
-  const targetsEl = document.getElementById("forward-targets");
-  targetsEl.innerHTML = "";
-
-  // خيار الجروب العام
-  const globalOpt = document.createElement("div");
-  globalOpt.className = "forward-target-item";
-  globalOpt.innerHTML = `<span>🌐 الجروب العام</span><span>إرسال</span>`;
-  globalOpt.addEventListener("click", () => executeForward("global"));
-  targetsEl.appendChild(globalOpt);
-
-  // خيارات الأعضاء
-  Object.values(usersCache).forEach((u) => {
-    if (u.uid === currentUser.uid) return;
-    const item = document.createElement("div");
-    item.className = "forward-target-item";
-    item.innerHTML = `<span>👤 ${escapeHtml(u.name)}</span><span>إرسال</span>`;
-    const privateId = [currentUser.uid, u.uid].sort().join("_");
-    item.addEventListener("click", () => executeForward(privateId));
-    targetsEl.appendChild(item);
+  Object.values(allUsers).forEach((u) => {
+    if (currentUser && u.uid === currentUser.uid) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-secondary";
+    btn.textContent = `👤 ${u.name || "مستخدم"}`;
+    btn.addEventListener("click", () => {
+      const roomId = getPrivateChatId(currentUser.uid, u.uid);
+      executeForward(`messages/private/${roomId}`);
+    });
+    forwardTargetsList.appendChild(btn);
   });
 
-  document.getElementById("forward-modal").classList.remove("hidden");
+  forwardModal.classList.remove("hidden");
 }
 
-async function executeForward(targetChatId) {
-  if (!forwardMessageData) return;
+async function executeForward(targetPath) {
+  if (!forwardMessageData || !currentUser) return;
+  const senderName =
+    currentUser.displayName ||
+    (currentUser.email ? currentUser.email.split("@")[0] : "مستخدم");
+
   const payload = {
     senderId: currentUser.uid,
-    senderName: currentUserData.name || currentUser.email,
-    text: forwardMessageData.text || "",
-    mediaUrl: forwardMessageData.mediaUrl || null,
-    mediaType: forwardMessageData.mediaType || null,
+    senderName: senderName,
+    text: forwardMessageData.text,
     forwarded: true,
-    timestamp: firebase.database.ServerValue.TIMESTAMP
+    timestamp: serverTimestamp()
   };
-  await db.ref(`messages/${targetChatId}`).push(payload);
-  document.getElementById("forward-modal").classList.add("hidden");
+  if (forwardMessageData.mediaUrl) {
+    payload.mediaUrl = forwardMessageData.mediaUrl;
+    payload.mediaType = forwardMessageData.mediaType;
+  }
+
+  await set(push(ref(db, targetPath)), payload);
+  forwardModal.classList.add("hidden");
   forwardMessageData = null;
 }
 
-document.getElementById("btn-close-forward").addEventListener("click", () => {
-  document.getElementById("forward-modal").classList.add("hidden");
+closeForwardModalBtn.addEventListener("click", () => {
+  forwardModal.classList.add("hidden");
 });
 
-// زر القائمة الجانبية للجوال
-document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
-  document.getElementById("sidebar").classList.toggle("open");
+// عارض الوسائط
+function openMediaViewer(url, type, isViewOnce) {
+  mediaViewerBody.innerHTML = "";
+  mediaViewerTitle.textContent = isViewOnce ? "عرض لمرة واحدة" : "معاينة الوسائط";
+
+  if (isViewOnce) {
+    downloadMediaLink.classList.add("hidden");
+  } else {
+    downloadMediaLink.classList.remove("hidden");
+    downloadMediaLink.href = url;
+  }
+
+  if (type && type.startsWith("video")) {
+    const video = document.createElement("video");
+    video.src = url;
+    video.controls = true;
+    video.autoplay = true;
+    mediaViewerBody.appendChild(video);
+  } else {
+    const img = document.createElement("img");
+    img.src = url;
+    mediaViewerBody.appendChild(img);
+  }
+
+  mediaViewerModal.classList.remove("hidden");
+}
+
+closeMediaViewerBtn.addEventListener("click", () => {
+  mediaViewerBody.innerHTML = "";
+  mediaViewerModal.classList.add("hidden");
 });
 
-// مسح المحادثة الخاصة
-document.getElementById("btn-clear-chat").addEventListener("click", async () => {
-  if (currentChatId !== "global" && confirm("هل تريد مسح جميع رسائل هذه المحادثة؟")) {
-    await db.ref(`messages/${currentChatId}`).remove();
-    document.getElementById("messages-container").innerHTML = "";
+// لوحة المطور
+devPanelBtn.addEventListener("click", () => {
+  devModal.classList.remove("hidden");
+});
+
+closeDevModalBtn.addEventListener("click", () => {
+  devModal.classList.add("hidden");
+});
+
+clearGroupChatBtn.addEventListener("click", async () => {
+  if (confirm("هل أنت متأكد من مسح جميع رسائل الجروب العام؟")) {
+    await remove(ref(db, "messages/group"));
+    devModal.classList.add("hidden");
   }
 });
 
-// لوحة تحكم المطور
-document.getElementById("btn-admin-panel").addEventListener("click", () => {
-  document.getElementById("admin-modal").classList.remove("hidden");
+// القائمة الجانبية في الجوال
+function closeSidebarMobile() {
+  sidebar.classList.remove("open");
+  sidebarOverlay.classList.add("hidden");
+}
+
+menuToggleBtn.addEventListener("click", () => {
+  sidebar.classList.add("open");
+  sidebarOverlay.classList.remove("hidden");
 });
 
-document.getElementById("btn-close-admin").addEventListener("click", () => {
-  document.getElementById("admin-modal").classList.add("hidden");
-});
+sidebarOverlay.addEventListener("click", closeSidebarMobile);
 
-document.getElementById("btn-admin-clear-global").addEventListener("click", async () => {
-  if (confirm("هل أنت متأكد من مسح رسائل الجروب العام بالكامل؟")) {
-    await db.ref("messages/global").remove();
-    if (currentChatId === "global") {
-      document.getElementById("messages-container").innerHTML = "";
-    }
-    alert("تم مسح رسائل الجروب العام.");
-  }
-});
-
-function escapeHtml(text) {
-  if (!text) return "";
+function escapeHtml(str) {
   const div = document.createElement("div");
-  div.textContent = text;
+  div.textContent = str;
   return div.innerHTML;
 }

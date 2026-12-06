@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repo Chat</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="auth-screen" class="screen">
+        <div class="card auth-card">
+            <h1 class="neon-text">Repo Chat</h1>
+            <p>تواصل بلا حدود في عالم النيون البنفسجي</p>
+            <button id="google-login-btn" class="neon-btn">
+                <i class="fab fa-google"></i> تسجيل الدخول عبر جوجل
+            </button>
+        </div>
+    </div>
+
+    <!-- شاشة الحظر -->
+    <div id="banned-screen" class="screen hidden">
+        <div class="card banned-card">
+            <i class="fas fa-ban fa-3x" style="color: #ff2a6d;"></i>
+            <h2>تم حظر حسابك</h2>
+            <p>تم إيقاف حسابك من قبل إدارة Repo Chat.</p>
+            <button onclick="logout()" class="neon-btn">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="app-screen" class="screen hidden">
+        <!-- القائمة الجانبية (بطاقات) -->
+        <aside class="sidebar card">
+            <div class="user-profile">
+                <img id="my-avatar" src="" alt="Avatar">
+                <div>
+                    <h4 id="my-name">المستخدم</h4>
+                    <span class="status-online">متصل</span>
+                </div>
+                <div class="top-actions">
+                    <button id="sound-toggle-btn" title="تفعيل/كتم الإشعارات الصوتية"><i class="fas fa-bell"></i></button>
+                    <button id="profile-open-btn" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
+                    <button id="admin-open-btn" title="لوحة التحكم"><i class="fas fa-shield-alt"></i></button>
+                    <button id="logout-btn" title="خروج"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+
+            <div class="chats-list">
+                <h3>المحادثات</h3>
+                <!-- الجروب العام التلقائي -->
+                <div class="chat-card active" id="btn-global-chat">
+                    <div class="chat-icon"><i class="fas fa-users"></i></div>
+                    <div class="chat-info">
+                        <h4>الجروب العام (Repo Group)</h4>
+                        <p>يضم جميع أعضاء البرنامج</p>
+                    </div>
+                </div>
+
+                <h3>المستخدمون (محادثات خاصة)</h3>
+                <div id="users-container">
+                    <!-- يتم تحميل المستخدمين هنا تلقائياً -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- منطقة المحادثة -->
+        <main class="chat-area card">
+            <header class="chat-header">
+                <div class="chat-title">
+                    <h3 id="current-chat-name">الجروب العام (Repo Group)</h3>
+                    <span id="current-chat-desc">جميع الأعضاء</span>
+                </div>
+            </header>
+
+            <div id="messages-container" class="messages-box">
+                <!-- الرسائل تظهر هنا -->
+            </div>
+
+            <footer class="chat-input-area">
+                <input type="file" id="file-input" accept="image/*,video/*,audio/*" hidden>
+                <button id="attach-btn" class="icon-btn" title="إرسال صورة/فيديو/صوت"><i class="fas fa-paperclip"></i></button>
+                <button id="record-btn" class="icon-btn" title="تسجيل رسالة صوتية"><i class="fas fa-microphone"></i></button>
+                <input type="text" id="message-input" placeholder="اكتب رسالتك هنا...">
+                <button id="send-btn" class="neon-btn send-btn"><i class="fas fa-paper-plane"></i></button>
+            </footer>
+        </main>
+    </div>
+
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="card admin-card" style="max-width: 420px;">
+            <div class="modal-header">
+                <h2 class="neon-text">تعديل الملف الشخصي</h2>
+                <button id="close-profile-btn" class="icon-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="profile-edit-body">
+                <img id="edit-avatar-preview" src="" alt="Preview" class="avatar-preview">
+                <label class="neon-btn" style="cursor: pointer; font-size: 13px;">
+                    <i class="fas fa-camera"></i> تغيير الصورة
+                    <input type="file" id="edit-avatar-input" accept="image/*" hidden>
+                </label>
+                <input type="text" id="edit-name-input" placeholder="الاسم الجديد...">
+                <button id="save-profile-btn" class="neon-btn" style="width: 100%; justify-content: center;">حفظ التعديلات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة لوحة التحكم (Admin Panel) -->
+    <div id="admin-modal" class="modal hidden">
+        <div class="card admin-card">
+            <div class="modal-header">
+                <h2 class="neon-text">لوحة تحكم المطور</h2>
+                <button id="close-admin-btn" class="icon-btn"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div id="admin-login-section">
+                <p style="margin-bottom: 10px;">أدخل كلمة مرور المطور للوصول:</p>
+                <div style="display: flex; gap: 10px;">
+                    <input type="password" id="admin-pass-input" placeholder="كلمة المرور...">
+                    <button id="admin-verify-btn" class="neon-btn">دخول</button>
+                </div>
+            </div>
+
+            <div id="admin-dashboard-section" class="hidden">
+                <div class="admin-stats">
+                    <div class="stat-card">
+                        <span>إجمالي الأعضاء</span>
+                        <h3 id="total-users-count">0</h3>
+                    </div>
+                    <button id="clear-chat-btn" class="ban-btn" style="padding: 10px 15px;">
+                        <i class="fas fa-trash-alt"></i> مسح رسائل المحادثة الحالية
+                    </button>
+                </div>
+                <div class="admin-users-list" id="admin-users-container">
+                    <!-- قائمة التحكم بالحسابات -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- استدعاء Firebase SDK -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>

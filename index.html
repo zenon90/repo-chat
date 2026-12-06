@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Repo Chat</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
 
@@ -39,16 +36,16 @@
         <!-- القائمة الجانبية -->
         <aside class="sidebar card">
             <div class="user-profile">
-                <img id="my-avatar" src="" alt="Avatar">
-                <div class="my-info">
+                <img id="my-avatar" src="https://via.placeholder.com/45" alt="Avatar">
+                <div class="user-meta">
                     <h4 id="my-name">المستخدم</h4>
-                    <span class="status-online">متصل الآن</span>
+                    <span class="status-online">متصل</span>
                 </div>
                 <div class="top-actions">
-                    <button type="button" id="sound-toggle-btn" class="icon-btn" title="تفعيل/كتم صوت الإشعارات"><i class="fas fa-volume-up"></i></button>
-                    <button type="button" id="profile-open-btn" class="icon-btn" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
-                    <button type="button" id="admin-open-btn" class="icon-btn hidden" title="لوحة تحكم المطور"><i class="fas fa-shield-alt"></i></button>
-                    <button type="button" id="logout-btn" class="icon-btn" title="تسجيل الخروج"><i class="fas fa-sign-out-alt"></i></button>
+                    <button type="button" id="sound-toggle-btn" title="تفعيل/كتم الإشعارات"><i class="fas fa-volume-up"></i></button>
+                    <button type="button" id="profile-open-btn" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
+                    <button type="button" id="admin-open-btn" title="لوحة التحكم"><i class="fas fa-shield-alt"></i></button>
+                    <button type="button" id="logout-btn" title="تسجيل الخروج"><i class="fas fa-sign-out-alt"></i></button>
                 </div>
             </div>
 
@@ -72,21 +69,18 @@
             <header class="chat-header">
                 <div class="chat-title">
                     <h3 id="current-chat-name">الجروب العام (Repo Group)</h3>
-                    <span id="current-chat-desc">يضم جميع أعضاء البرنامج</span>
+                    <span id="current-chat-desc">جميع الأعضاء</span>
                 </div>
-                <button type="button" id="clear-chat-btn" class="danger-small-btn hidden" title="مسح جميع رسائل هذه المحادثة">
-                    <i class="fas fa-trash-alt"></i> مسح المحادثة
-                </button>
             </header>
 
             <div id="messages-container" class="messages-box"></div>
 
             <footer class="chat-input-area">
                 <input type="file" id="file-input" accept="image/*,video/*,audio/*" hidden>
-                <button type="button" id="attach-btn" class="icon-btn" title="إرسال صورة أو فيديو أو ملف صوتي"><i class="fas fa-paperclip"></i></button>
+                <button type="button" id="attach-btn" class="icon-btn" title="إرسال صورة/فيديو/صوت"><i class="fas fa-paperclip"></i></button>
                 <button type="button" id="record-btn" class="icon-btn" title="تسجيل رسالة صوتية"><i class="fas fa-microphone"></i></button>
-                <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." autocomplete="off">
-                <button type="button" id="send-btn" class="neon-btn send-btn" title="إرسال"><i class="fas fa-paper-plane"></i></button>
+                <input type="text" id="message-input" placeholder="اكتب رسالتك هنا...">
+                <button type="button" id="send-btn" class="neon-btn send-btn"><i class="fas fa-paper-plane"></i></button>
             </footer>
         </main>
     </div>
@@ -98,12 +92,15 @@
                 <h2 class="neon-text">تعديل الملف الشخصي</h2>
                 <button type="button" id="close-profile-btn" class="icon-btn"><i class="fas fa-times"></i></button>
             </div>
-            <div class="profile-edit-body">
-                <img id="edit-avatar-preview" src="" alt="Preview" class="avatar-preview">
-                <input type="file" id="avatar-file-input" accept="image/*" hidden>
-                <button type="button" id="choose-avatar-btn" class="secondary-btn"><i class="fas fa-camera"></i> اختيار صورة جديدة</button>
-                <input type="text" id="edit-name-input" placeholder="الاسم الجديد...">
-                <button type="button" id="save-profile-btn" class="neon-btn">حفظ التعديلات</button>
+            <div class="modal-body">
+                <div class="profile-preview">
+                    <img id="edit-avatar-preview" src="https://via.placeholder.com/80" alt="صورة">
+                    <input type="file" id="edit-avatar-input" accept="image/*" hidden>
+                    <button type="button" id="change-avatar-btn" class="neon-btn">اختيار صورة جديدة</button>
+                </div>
+                <label>الاسم المعروض:</label>
+                <input type="text" id="edit-name-input" placeholder="أدخل اسمك الجديد...">
+                <button type="button" id="save-profile-btn" class="neon-btn">حفظ التغييرات</button>
             </div>
         </div>
     </div>
@@ -116,10 +113,10 @@
                 <button type="button" id="close-admin-btn" class="icon-btn"><i class="fas fa-times"></i></button>
             </div>
             
-            <div id="admin-login-section" class="admin-login-box">
-                <p>أدخل كلمة مرور المطور لتوثيق حسابك كمدير رسمي:</p>
+            <div id="admin-login-section" class="modal-body">
+                <p>أدخل كلمة مرور المطور للوصول وتثبيت حسابك كمدير رسمي:</p>
                 <input type="password" id="admin-pass-input" placeholder="كلمة المرور...">
-                <button type="button" id="admin-verify-btn" class="neon-btn">تفعيل ودخول</button>
+                <button type="button" id="admin-verify-btn" class="neon-btn">تأكيد ودخول</button>
             </div>
 
             <div id="admin-dashboard-section" class="hidden">
@@ -128,6 +125,7 @@
                         <span>إجمالي الأعضاء</span>
                         <h3 id="total-users-count">0</h3>
                     </div>
+                    <button type="button" id="clear-current-chat-btn" class="ban-btn">مسح رسائل المحادثة الحالية</button>
                 </div>
                 <div class="admin-users-list" id="admin-users-container"></div>
             </div>

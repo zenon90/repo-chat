@@ -1,101 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>تطبيق المحادثة المتكامل</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <title>Zenon Chat — دردشة فورية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- الشريط العلوي -->
-        <header class="app-header">
-            <div class="user-info">
-                <img id="current-user-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23008069'/><text x='50' y='65' font-size='45' text-anchor='middle' fill='white'>م</text></svg>" alt="الصورة الشخصية">
-                <div>
-                    <h2 id="current-user-name">المستخدم الحالي</h2>
-                    <span id="current-user-role" class="badge">مطور</span>
-                </div>
-            </div>
-            <div class="header-actions">
-                <!-- 1. زر تعديل الملف الشخصي -->
-                <button id="edit-profile-btn" class="icon-btn" title="تعديل الملف الشخصي">⚙️ تعديل الملف</button>
-                <!-- 4. زر لوحة تحكم المطور -->
-                <button id="admin-panel-btn" class="icon-btn admin-only" title="إدارة الحسابات">🛡️ إدارة الحسابات</button>
-            </div>
-        </header>
-
-        <!-- منطقة الرسائل -->
-        <main id="chat-messages" class="chat-messages"></main>
-
-        <!-- 5. معاينة الوسائط فوق حقل الإدخال -->
-        <div id="media-preview-container" class="media-preview-container hidden">
-            <div class="preview-content">
-                <img id="preview-image" src="" alt="معاينة" class="hidden">
-                <audio id="preview-audio" controls class="hidden"></audio>
-                <span id="preview-filename"></span>
-            </div>
-            <div class="preview-options">
-                <label class="view-once-label">
-                    <input type="checkbox" id="view-once-checkbox"> ⏱️ عرض لمرة واحدة
-                </label>
-                <button id="cancel-media-btn" class="cancel-btn" title="إلغاء المرفق">✖</button>
-            </div>
-        </div>
-
-        <!-- شريط الإدخال السفلي -->
-        <footer class="chat-input-area">
-            <label for="file-input" class="icon-btn" title="إرفاق صورة">📎</label>
-            <input type="file" id="file-input" accept="image/*" class="hidden">
-            
-            <input type="text" id="message-input" placeholder="اكتب رسالة هنا...">
-            
-            <!-- 2. زر تسجيل الصوت -->
-            <button id="record-audio-btn" class="icon-btn" title="تسجيل صوتي">🎤</button>
-            <button id="send-btn" class="send-btn" title="إرسال">➤</button>
-        </footer>
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">Z</div><p class="eyebrow">ZENON • CONNECT</p>
+      <h1>مساحتك، محادثاتك.</h1><p class="muted">تواصل فورياً مع فريقك وأصدقائك في مكان واحد.</p>
+      <button id="google-login" class="google-btn"><span class="google-g">G</span> المتابعة باستخدام Google</button>
+      <p id="login-error" class="error-text" role="alert"></p>
+      <small>بتسجيل الدخول أنت توافق على قواعد استخدام التطبيق.</small>
     </div>
+  </section>
 
-    <!-- نافذة تعديل الملف الشخصي -->
-    <div id="profile-modal" class="modal hidden">
-        <div class="modal-content">
-            <h3>تعديل الملف الشخصي</h3>
-            <label>الاسم المعروض:</label>
-            <input type="text" id="edit-name-input" placeholder="أدخل اسمك الجديد">
-            <label>رابط أو اختيار صورة جديدة:</label>
-            <input type="file" id="edit-avatar-input" accept="image/*">
-            <div class="modal-actions">
-                <button id="save-profile-btn" class="primary-btn">حفظ التعديلات</button>
-                <button id="close-profile-btn" class="secondary-btn">إلغاء</button>
-            </div>
-        </div>
-    </div>
+  <main id="app" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="side-brand"><div class="brand-mark small">Z</div><div><b>Zenon</b><small>CHAT SPACE</small></div><button id="close-sidebar" class="icon-btn mobile-only">✕</button></div>
+      <div class="profile-mini"><img id="me-avatar" src="" alt="صورتك"><div class="profile-copy"><b id="me-name">المستخدم</b><small id="me-role">عضو</small></div><button id="side-edit-profile" class="icon-btn" title="تعديل الملف">✏️</button></div>
+      <button id="public-room" class="room-link active"><span>◉</span><span>الجروب العام</span><small>عام</small></button>
+      <div class="side-heading"><span>المحادثات الخاصة</span><button id="refresh-users" class="icon-btn" title="تحديث">↻</button></div>
+      <div id="users-list" class="users-list"></div>
+      <div class="side-bottom"><button id="side-edit-profile-bottom" class="side-action">✏️ تعديل الملف الشخصي</button><button id="logout-btn" class="side-action danger">↪ تسجيل الخروج</button></div>
+    </aside>
 
-    <!-- نافذة لوحة تحكم المطور (حظر / إلغاء حظر / حذف) -->
-    <div id="admin-modal" class="modal hidden">
-        <div class="modal-content">
-            <h3>لوحة تحكم المطور - إدارة الحسابات</h3>
-            <ul id="users-list" class="users-list"></ul>
-            <div class="modal-actions">
-                <button id="close-admin-btn" class="secondary-btn">إغلاق</button>
-            </div>
-        </div>
-    </div>
+    <section class="chat-panel">
+      <header class="chat-header">
+        <button id="open-sidebar" class="icon-btn mobile-only">☰</button>
+        <div class="room-avatar" id="room-avatar">◉</div>
+        <div class="room-heading"><h2 id="room-title">الجروب العام</h2><p id="room-subtitle">كل الأعضاء • محادثة عامة</p></div>
+        <div class="header-actions"><span id="connection-state" class="connection-state">● متصل</span><button id="header-edit-profile" class="icon-btn" title="تعديل الملف الشخصي">✏️</button></div>
+      </header>
+      <div id="messages" class="messages" aria-live="polite"><div class="empty-state">ابدأ المحادثة 👋</div></div>
+      <div id="reply-bar" class="reply-bar hidden"><div><small>الرد على</small><b id="reply-author"></b><p id="reply-text"></p></div><button id="cancel-reply" class="icon-btn">✕</button></div>
+      <div id="attachment-preview" class="attachment-preview hidden"><div id="preview-items" class="preview-items"></div><label class="view-once-option"><input id="view-once" type="checkbox"> عرض لمرة واحدة 1️⃣</label><button id="clear-attachments" class="icon-btn">✕</button></div>
+      <div class="composer">
+        <label class="attach-btn" for="file-input" title="إرفاق صور أو فيديو">＋</label><input id="file-input" type="file" accept="image/*,video/*" multiple hidden>
+        <button id="emoji-btn" class="icon-btn" title="إيموجي">☺</button>
+        <input id="message-input" type="text" maxlength="3000" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+        <button id="record-btn" class="icon-btn" title="تسجيل رسالة صوتية">🎤</button><span id="record-timer" class="record-timer hidden">00:00</span>
+        <button id="send-btn" class="send-btn" title="إرسال">➤</button>
+      </div>
+      <div id="emoji-picker" class="emoji-picker hidden"></div>
+    </section>
+  </main>
 
-    <!-- نافذة عرض الصورة لمرة واحدة المحمية (Canvas لمنع الحفظ على الهاتف) -->
-    <div id="view-once-modal" class="modal hidden" oncontextmenu="return false;">
-        <div class="modal-content view-once-box">
-            <div class="view-once-header">
-                <span>🔒 صورة للعرض مرة واحدة (محمية من الحفظ)</span>
-                <button id="close-view-once-btn" class="cancel-btn">✖ إغلاق وحذف</button>
-            </div>
-            <div class="canvas-wrapper">
-                <canvas id="protected-canvas"></canvas>
-                <div class="anti-save-shield"></div>
-            </div>
-        </div>
-    </div>
-
-    <script src="app.js"></script>
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <form id="profile-form" class="modal-card">
+      <button type="button" class="modal-close" data-close="profile-modal">✕</button>
+      <p class="eyebrow">YOUR PROFILE</p><h3>تعديل الملف الشخصي</h3>
+      <label>الاسم المعروض<input id="profile-name" maxlength="40" required></label>
+      <label>نبذة قصيرة<textarea id="profile-bio" maxlength="160" rows="3" placeholder="اكتب شيئاً عنك..."></textarea></label>
+      <label>الصورة الشخصية<input id="profile-avatar" type="file" accept="image/*"></label>
+      <div class="modal-actions"><button class="primary-btn" type="submit">حفظ التعديلات</button></div><p id="profile-error" class="error-text"></p>
+    </form>
+  </div>
+  <div id="media-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card media-viewer"><button type="button" id="close-media" class="modal-close">✕</button><div id="media-view-content"></div><a id="download-media" class="download-btn hidden" download>⬇ تحميل الوسائط</a><p id="media-view-note" class="muted"></p></div>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

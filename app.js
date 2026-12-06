@@ -1,13 +1,35 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getDatabase, ref, set, push, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { 
+    getAuth, 
+    GoogleAuthProvider, 
+    signInWithPopup, 
+    signInWithRedirect, 
+    getRedirectResult, 
+    onAuthStateChanged, 
+    signOut 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { 
+    getDatabase, 
+    ref, 
+    set, 
+    push, 
+    onValue, 
+    update, 
+    remove, 
+    get 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { 
+    getStorage, 
+    ref as storageRef, 
+    uploadBytes, 
+    getDownloadURL 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-// إعدادات Firebase الخاصة بمشروع Zeus
+// إعدادات Firebase الخاصة بك
 const firebaseConfig = {
   apiKey: "AIzaSyDT2mRJMIMIIZcmSpHgxP8-2jbEqxi67cA",
   authDomain: "zeus-5f91e.firebaseapp.com",
-  databaseURL: "https://zeus-5f91e-default-rtdb.firebaseio.com/",
+  databaseURL: "https://zeus-5f91e-default-rtdb.firebaseio.com",
   projectId: "zeus-5f91e",
   storageBucket: "zeus-5f91e.firebasestorage.app",
   messagingSenderId: "999287426792",
@@ -19,16 +41,17 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 const storage = getStorage(app);
+
 const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: 'select_account' });
+provider.setCustomParameters({ prompt: "select_account" });
 
 let currentUser = null;
 let currentUserData = null;
 let currentChatId = "global_group";
-let isAdminVerified = false;
+let unsubscribeChat = null;
+let isAdminUnlocked = false;
 let soundEnabled = true;
-let isInitialMessagesLoad = true;
-let unsubscribeMessages = null;
+let initialLoadDone = false;
 
 // عناصر الواجهة
 const authScreen = document.getElementById("auth-screen");
@@ -36,44 +59,77 @@ const appScreen = document.getElementById("app-screen");
 const bannedScreen = document.getElementById("banned-screen");
 const messagesContainer = document.getElementById("messages-container");
 const messageInput = document.getElementById("message-input");
-const authErrorMsg = document.getElementById("auth-error-msg");
+const authStatusMsg = document.getElementById("auth-status-msg");
+const loginBtn = document.getElementById("google-login-btn");
 
-// دالة عرض أخطاء تسجيل الدخول بوضوح
 function showAuthError(error) {
-    authErrorMsg.classList.remove("hidden");
+    console.error("Auth Error:", error);
+    authStatusMsg.classList.remove("hidden");
+    const currentHost = window.location.hostname || "localhost";
+    
     if (error.code === "auth/unauthorized-domain") {
-        authErrorMsg.innerHTML = `خطأ: النطاق الحالي (<strong>${window.location.hostname}</strong>) غير مصرح به في Firebase.<br>أضفه في: Firebase Console &gt; Authentication &gt; Settings &gt; Authorized domains.`;
+        authStatusMsg.innerHTML = `
+            <strong>النطاق غير مصرح به في Firebase!</strong><br>
+            اذهب إلى لوحة تحكم Firebase:<br>
+            Authentication &gt; Settings &gt; Authorized domains<br>
+            وأضف هذا النطاق: <b dir="ltr">${currentHost}</b>
+        `;
     } else if (error.code === "auth/operation-not-allowed") {
-        authErrorMsg.innerHTML = `خطأ: تسجيل الدخول عبر Google غير مفعّل في Firebase Console &gt; Authentication &gt; Sign-in method.`;
+        authStatusMsg.innerHTML = `
+            <strong>تسجيل الدخول بجوجل غير مفعّل!</strong><br>
+            اذهب إلى Firebase Console &gt; Authentication &gt; Sign-in method وقم بتفعيل <b>Google</b>.
+        `;
+    } else if (error.code === "auth/popup-closed-by-user") {
+        authStatusMsg.textContent = "تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية.";
     } else {
-        authErrorMsg.textContent = `خطأ (${error.code || 'Error'}): ${error.message}`;
+        authStatusMsg.innerHTML = `خطأ في تسجيل الدخول (${error.code || "غير معروف"}):<br>${error.message}`;
     }
 }
 
-// معالجة نتيجة إعادة التوجيه (Redirect) إن وجدت
+// معالجة نتيجة تسجيل الدخول بالتحويل (Redirect) إن وجدت
 getRedirectResult(auth).catch((error) => {
     if (error) showAuthError(error);
 });
 
-// تسجيل الدخول بجوجل (مع بديل تلقائي إذا حظر المتصفح النوافذ المنبثقة)
-document.getElementById("google-login-btn").addEventListener("click", async () => {
-    authErrorMsg.classList.add("hidden");
+// زر تسجيل الدخول بجوجل
+loginBtn.addEventListener("click", async () => {
+    if (window.location.protocol === "file:") {
+        authStatusMsg.classList.remove("hidden");
+        authStatusMsg.innerHTML = `
+            <strong>تنبيه:</strong> لا يمكن تسجيل الدخول بجوجل عند فتح الملف مباشرة من الجهاز (file://).<br>
+            ارفع الملفات على <b>GitHub Pages</b> أو افتحها عبر خادم محلي (http://localhost).
+        `;
+        return;
+    }
+
+    authStatusMsg.classList.add("hidden");
+    loginBtn.disabled = true;
+    loginBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> جاري الاتصال بجوجل...`;
+
     try {
         await signInWithPopup(auth, provider);
-    } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request") {
-            signInWithRedirect(auth, provider).catch(showAuthError);
+    } catch (error) {
+        if (error.code === "auth/popup-blocked" || error.code === "auth/cancelled-popup-request") {
+            try {
+                await signInWithRedirect(auth, provider);
+            } catch (redirectError) {
+                showAuthError(redirectError);
+            }
         } else {
-            showAuthError(err);
+            showAuthError(error);
         }
+    } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = `<i class="fab fa-google"></i> تسجيل الدخول عبر جوجل`;
     }
 });
 
 // تسجيل الخروج
-window.logout = () => signOut(auth);
-document.getElementById("logout-btn").addEventListener("click", window.logout);
+const handleLogout = () => signOut(auth);
+document.getElementById("logout-btn").addEventListener("click", handleLogout);
+document.getElementById("banned-logout-btn").addEventListener("click", handleLogout);
 
-// توليد نغمة تنبيه صوتية مدمجة (Web Audio API)
+// نغمة الإشعار الصوتية المدمجة
 function playNotificationSound() {
     if (!soundEnabled) return;
     try {
@@ -81,8 +137,8 @@ function playNotificationSound() {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12); // A5
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
         gain.gain.setValueAtTime(0.15, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
         osc.connect(gain);
@@ -92,12 +148,13 @@ function playNotificationSound() {
     } catch (e) {}
 }
 
-// زر تفعيل/كتم صوت الإشعارات
+// زر كتم/تفعيل الصوت
 const soundToggleBtn = document.getElementById("sound-toggle-btn");
 soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    soundToggleBtn.classList.toggle("muted", !soundEnabled);
-    soundToggleBtn.innerHTML = soundEnabled ? '<i class="fas fa-volume-up"></i>' : '<i class="fas fa-volume-mute"></i>';
+    soundToggleBtn.innerHTML = soundEnabled 
+        ? '<i class="fas fa-volume-up"></i>' 
+        : '<i class="fas fa-volume-mute" style="color:#ff2a6d;"></i>';
 });
 
 // مراقبة حالة المستخدم
@@ -105,18 +162,28 @@ onAuthStateChanged(auth, async (user) => {
     if (user) {
         currentUser = user;
         const userRef = ref(db, `users/${user.uid}`);
-        const snapshot = await get(userRef);
-
-        if (!snapshot.exists()) {
-            await set(userRef, {
-                uid: user.uid,
-                name: user.displayName || "عضو Zeus",
-                email: user.email,
-                photo: user.photoURL || "https://via.placeholder.com/80/7b2cbf/ffffff?text=Z",
-                banned: false,
-                joinedGroup: true,
-                lastSeen: Date.now()
-            });
+        
+        try {
+            const snapshot = await get(userRef);
+            if (!snapshot.exists()) {
+                await set(userRef, {
+                    uid: user.uid,
+                    name: user.displayName || "عضو Zeus",
+                    email: user.email || "",
+                    photo: user.photoURL || "https://via.placeholder.com/45",
+                    banned: false,
+                    joinedGroup: true,
+                    lastSeen: Date.now()
+                });
+            }
+        } catch (dbErr) {
+            authStatusMsg.classList.remove("hidden");
+            authStatusMsg.innerHTML = `
+                <strong>خطأ في قاعدة البيانات (Realtime Database):</strong><br>
+                تأكد من تفعيل Realtime Database وضبط القواعد (Rules) لتسمح بالقراءة والكتابة.<br>
+                (${dbErr.message})
+            `;
+            return;
         }
 
         onValue(userRef, (snap) => {
@@ -148,8 +215,9 @@ onAuthStateChanged(auth, async (user) => {
 
 let uiInitialized = false;
 function initAppUI(userData) {
-    document.getElementById("my-avatar").src = userData.photo || "https://via.placeholder.com/50/7b2cbf/ffffff?text=Z";
+    document.getElementById("my-avatar").src = userData.photo || "https://via.placeholder.com/45";
     document.getElementById("my-name").textContent = userData.name;
+    
     if (!uiInitialized) {
         uiInitialized = true;
         loadUsersList();
@@ -157,7 +225,7 @@ function initAppUI(userData) {
     }
 }
 
-// تحميل قائمة المستخدمين للدردشة الخاصة ولوحة التحكم
+// تحميل قائمة المستخدمين
 function loadUsersList() {
     const usersRef = ref(db, "users");
     onValue(usersRef, (snapshot) => {
@@ -171,11 +239,11 @@ function loadUsersList() {
             const u = child.val();
             count++;
 
-            if (u.uid !== currentUser.uid && !u.banned) {
+            if (currentUser && u.uid !== currentUser.uid && !u.banned) {
                 const card = document.createElement("div");
                 card.className = "chat-card";
                 card.innerHTML = `
-                    <img src="${u.photo || 'https://via.placeholder.com/50/7b2cbf/ffffff?text=U'}" alt="">
+                    <img src="${u.photo || 'https://via.placeholder.com/42'}" alt="">
                     <div class="chat-info">
                         <h4>${u.name}</h4>
                         <p>محادثة خاصة</p>
@@ -211,7 +279,7 @@ function loadUsersList() {
     });
 }
 
-// التبديل بين الجروب العام والمحادثات الخاصة
+// التبديل للجروب العام
 document.getElementById("btn-global-chat").addEventListener("click", (e) => {
     document.querySelectorAll(".chat-card").forEach(c => c.classList.remove("active"));
     e.currentTarget.classList.add("active");
@@ -219,42 +287,44 @@ document.getElementById("btn-global-chat").addEventListener("click", (e) => {
 });
 
 function switchChat(chatId, title, desc) {
+    if (unsubscribeChat) {
+        unsubscribeChat();
+    }
     currentChatId = chatId;
-    isInitialMessagesLoad = true;
+    initialLoadDone = false;
     document.getElementById("current-chat-name").textContent = title;
     document.getElementById("current-chat-desc").textContent = desc;
     messagesContainer.innerHTML = "";
 
-    if (unsubscribeMessages) {
-        unsubscribeMessages();
-    }
-
     const msgsRef = ref(db, `messages/${chatId}`);
-    unsubscribeMessages = onValue(msgsRef, (snapshot) => {
-        if (currentChatId !== chatId) return;
-        const previousCount = messagesContainer.children.length;
-        messagesContainer.innerHTML = "";
-        let lastMsg = null;
+    let prevCount = 0;
 
+    unsubscribeChat = onValue(msgsRef, (snapshot) => {
+        if (currentChatId !== chatId) return;
+        messagesContainer.innerHTML = "";
+        const msgs = [];
         snapshot.forEach((child) => {
-            const msgData = child.val();
-            lastMsg = msgData;
-            renderMessage(child.key, msgData);
+            msgs.push({ key: child.key, ...child.val() });
         });
 
-        const newCount = messagesContainer.children.length;
-        if (!isInitialMessagesLoad && newCount > previousCount && lastMsg && lastMsg.senderId !== currentUser.uid) {
-            playNotificationSound();
+        if (initialLoadDone && msgs.length > prevCount) {
+            const lastMsg = msgs[msgs.length - 1];
+            if (lastMsg && lastMsg.senderId !== currentUser.uid) {
+                playNotificationSound();
+            }
         }
-        isInitialMessagesLoad = false;
+        prevCount = msgs.length;
+        initialLoadDone = true;
+
+        msgs.forEach((m) => renderMessage(m));
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
     });
 }
 
-// عرض الرسائل مع زر الحذف للمرسل والمطور
-function renderMessage(msgKey, msg) {
+// عرض الرسالة مع خيار الحذف
+function renderMessage(msg) {
     const isMine = msg.senderId === currentUser.uid;
-    const canDelete = isMine || isAdminVerified;
+    const canDelete = isMine || isAdminUnlocked;
     const div = document.createElement("div");
     div.className = `message-card ${isMine ? "mine" : ""}`;
 
@@ -270,9 +340,9 @@ function renderMessage(msgKey, msg) {
     }
 
     div.innerHTML = `
-        <div class="msg-header-row">
+        <div class="msg-header">
             <span class="msg-sender">${isMine ? "أنت" : escapeHTML(msg.senderName)}</span>
-            ${canDelete ? `<button class="msg-delete-btn" onclick="deleteSingleMessage('${msgKey}')" title="حذف الرسالة"><i class="fas fa-trash"></i></button>` : ""}
+            ${canDelete ? `<button class="msg-delete-btn" title="حذف الرسالة" onclick="deleteMessage('${msg.key}')"><i class="fas fa-trash"></i></button>` : ""}
         </div>
         ${contentHTML}
     `;
@@ -286,29 +356,20 @@ function escapeHTML(str) {
     }[tag]));
 }
 
-// حذف رسالة فردية
-window.deleteSingleMessage = (msgKey) => {
+window.deleteMessage = (msgKey) => {
     if (confirm("هل تريد حذف هذه الرسالة؟")) {
         remove(ref(db, `messages/${currentChatId}/${msgKey}`));
     }
 };
 
-// مسح المحادثة بالكامل (متاح للمطور)
-document.getElementById("clear-chat-btn").addEventListener("click", () => {
-    if (!isAdminVerified) return;
-    if (confirm("هل أنت متأكد من مسح جميع رسائل هذه المحادثة نهائياً؟")) {
-        remove(ref(db, `messages/${currentChatId}`));
-    }
-});
-
 // إرسال رسالة نصية
 function sendTextMessage() {
     const text = messageInput.value.trim();
-    if (!text || !currentUserData) return;
+    if (!text || !currentUser) return;
 
     push(ref(db, `messages/${currentChatId}`), {
         senderId: currentUser.uid,
-        senderName: currentUserData.name,
+        senderName: (currentUserData && currentUserData.name) || currentUser.displayName,
         type: "text",
         text: text,
         timestamp: Date.now()
@@ -338,17 +399,21 @@ fileInput.addEventListener("change", async (e) => {
 });
 
 async function uploadMediaAndSend(fileBlob, type) {
-    const fileRef = storageRef(storage, `chat_media/${currentChatId}/${Date.now()}_${fileBlob.name || 'voice.webm'}`);
-    await uploadBytes(fileRef, fileBlob);
-    const url = await getDownloadURL(fileRef);
+    try {
+        const fileRef = storageRef(storage, `chat_media/${currentChatId}/${Date.now()}_${fileBlob.name || 'voice.webm'}`);
+        await uploadBytes(fileRef, fileBlob);
+        const url = await getDownloadURL(fileRef);
 
-    push(ref(db, `messages/${currentChatId}`), {
-        senderId: currentUser.uid,
-        senderName: currentUserData.name,
-        type: type,
-        mediaUrl: url,
-        timestamp: Date.now()
-    });
+        push(ref(db, `messages/${currentChatId}`), {
+            senderId: currentUser.uid,
+            senderName: (currentUserData && currentUserData.name) || currentUser.displayName,
+            type: type,
+            mediaUrl: url,
+            timestamp: Date.now()
+        });
+    } catch (err) {
+        alert("فشل رفع الملف. تأكد من تفعيل Firebase Storage وضبط قواعد الحماية: " + err.message);
+    }
 }
 
 // تسجيل الرسائل الصوتية
@@ -382,37 +447,34 @@ recordBtn.addEventListener("click", async () => {
 });
 
 // ==========================================
-// تعديل الملف الشخصي (الاسم والصورة)
+// تعديل الملف الشخصي
 // ==========================================
 const profileModal = document.getElementById("profile-modal");
-const editNameInput = document.getElementById("edit-name-input");
-const editAvatarPreview = document.getElementById("edit-avatar-preview");
-const editAvatarInput = document.getElementById("edit-avatar-input");
+const avatarFileInput = document.getElementById("avatar-file-input");
 let selectedAvatarFile = null;
 
-document.getElementById("profile-open-btn").addEventListener("click", () => {
+document.getElementById("edit-profile-btn").addEventListener("click", () => {
     if (!currentUserData) return;
-    editNameInput.value = currentUserData.name;
-    editAvatarPreview.src = currentUserData.photo;
+    document.getElementById("edit-name-input").value = currentUserData.name;
+    document.getElementById("edit-avatar-preview").src = currentUserData.photo || "https://via.placeholder.com/80";
     selectedAvatarFile = null;
     profileModal.classList.remove("hidden");
 });
 
-document.getElementById("close-profile-btn").addEventListener("click", () => {
-    profileModal.classList.add("hidden");
-});
+document.getElementById("close-profile-btn").addEventListener("click", () => profileModal.classList.add("hidden"));
+document.getElementById("change-avatar-btn").addEventListener("click", () => avatarFileInput.click());
 
-editAvatarInput.addEventListener("change", (e) => {
+avatarFileInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (file) {
         selectedAvatarFile = file;
-        editAvatarPreview.src = URL.createObjectURL(file);
+        document.getElementById("edit-avatar-preview").src = URL.createObjectURL(file);
     }
 });
 
 document.getElementById("save-profile-btn").addEventListener("click", async () => {
-    const newName = editNameInput.value.trim();
-    if (!newName) return alert("يرجى إدخال اسم صحيح.");
+    const newName = document.getElementById("edit-name-input").value.trim();
+    if (!newName) return alert("يرجى إدخال الاسم.");
 
     const saveBtn = document.getElementById("save-profile-btn");
     saveBtn.disabled = true;
@@ -430,18 +492,12 @@ document.getElementById("save-profile-btn").addEventListener("click", async () =
             name: newName,
             photo: photoUrl
         });
-
-        await updateProfile(currentUser, {
-            displayName: newName,
-            photoURL: photoUrl
-        });
-
         profileModal.classList.add("hidden");
     } catch (err) {
-        alert("حدث خطأ أثناء تحديث الملف الشخصي: " + err.message);
+        alert("حدث خطأ أثناء حفظ التغييرات: " + err.message);
     } finally {
         saveBtn.disabled = false;
-        saveBtn.innerHTML = '<i class="fas fa-save"></i> حفظ التغييرات';
+        saveBtn.textContent = "حفظ التغييرات";
     }
 });
 
@@ -455,14 +511,23 @@ document.getElementById("close-admin-btn").addEventListener("click", () => admin
 document.getElementById("admin-verify-btn").addEventListener("click", () => {
     const pass = document.getElementById("admin-pass-input").value;
     if (pass === "zenfar135792468") {
-        isAdminVerified = true;
+        isAdminUnlocked = true;
         document.getElementById("admin-login-section").classList.add("hidden");
         document.getElementById("admin-dashboard-section").classList.remove("hidden");
-        document.getElementById("clear-chat-btn").classList.remove("hidden");
-        // إعادة تحميل الرسائل لإظهار أزرار الحذف للمطور
-        switchChat(currentChatId, document.getElementById("current-chat-name").textContent, document.getElementById("current-chat-desc").textContent);
+        // إعادة تحميل الرسائل لإظهار أزرار حذف المطور
+        switchChat(
+            currentChatId, 
+            document.getElementById("current-chat-name").textContent, 
+            document.getElementById("current-chat-desc").textContent
+        );
     } else {
         alert("كلمة المرور غير صحيحة!");
+    }
+});
+
+document.getElementById("clear-current-chat-btn").addEventListener("click", () => {
+    if (confirm("هل أنت متأكد من مسح جميع الرسائل في هذه المحادثة نهائياً؟")) {
+        remove(ref(db, `messages/${currentChatId}`));
     }
 });
 

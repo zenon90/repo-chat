@@ -4,133 +4,170 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Repo Chat</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
+
+  <!-- شاشة تسجيل الدخول -->
   <div id="auth-screen" class="auth-container">
     <div class="auth-card">
-      <div class="logo-circle">
-        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
-          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9h-2V9h2v2zm-4 0h-2V9h2v2zm-4 0H7V9h2v2z"/>
-        </svg>
-      </div>
+      <div class="app-logo">💬</div>
       <h1>Repo Chat</h1>
-      <p class="auth-subtitle">دردشة جماعية وخاصة فورية مع حالة الاتصال اللحظية</p>
-      
+      <p class="subtitle">دردشة جماعية وخاصة فورية مع حالة الاتصال اللحظية</p>
+
       <button id="google-login-btn" class="google-btn" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22">
-          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
-          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
-          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
         </svg>
-        <span>المتابعة مع Google</span>
+        <span id="google-btn-text">المتابعة باستخدام Google</span>
       </button>
 
-      <div id="auth-error" class="error-msg hidden"></div>
+      <p id="auth-error" class="error-msg"></p>
     </div>
   </div>
 
-  <div id="chat-app" class="app-container hidden">
+  <!-- شاشة الدردشة الرئيسية -->
+  <div id="chat-screen" class="chat-app hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- القائمة الجانبية -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <div class="user-profile">
-          <img id="my-avatar" src="" alt="Avatar" class="avatar" />
-          <div class="user-meta">
+        <div class="my-profile">
+          <img id="my-avatar" src="" alt="صورة الحساب" class="avatar" />
+          <div class="my-info">
             <span id="my-name" class="user-name">...</span>
-            <span class="status-badge online-text">متصل الآن</span>
+            <span id="my-bio-preview" class="my-status online-text">متصل الآن</span>
           </div>
         </div>
-        <div class="header-actions">
-          <button id="admin-btn" class="icon-btn hidden" title="لوحة المطور" type="button">⚙️</button>
-          <button id="logout-btn" class="icon-btn" title="تسجيل الخروج" type="button">🚪</button>
+        <div class="sidebar-header-actions">
+          <button id="open-profile-btn" class="icon-btn" type="button" title="تعديل الملف الشخصي">✏️</button>
+          <button id="close-sidebar-btn" class="icon-btn mobile-only" type="button" title="إغلاق">✕</button>
         </div>
       </div>
 
-      <div class="sidebar-section">
+      <div class="sidebar-section-title">المحادثات</div>
+      <div class="chat-list">
         <div id="public-chat-item" class="chat-item active">
-          <div class="avatar group-avatar">🌐</div>
+          <div class="group-avatar">🌐</div>
           <div class="chat-item-info">
-            <div class="chat-item-title">الجروب العام</div>
-            <div id="online-count" class="chat-item-sub">جاري التحميل...</div>
+            <div class="chat-item-top">
+              <span class="chat-title">الجروب العام</span>
+            </div>
+            <span id="online-count-text" class="chat-subtitle">جاري التحميل...</span>
           </div>
         </div>
       </div>
 
-      <div class="sidebar-divider">الأعضاء والمحادثات الخاصة</div>
+      <div class="sidebar-section-title">الأعضاء</div>
       <div id="users-list" class="users-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="logout-btn" class="logout-btn" type="button">تسجيل الخروج</button>
+      </div>
     </aside>
 
+    <!-- منطقة المحادثة -->
     <main class="chat-main">
       <header class="chat-header">
-        <button id="menu-toggle" class="icon-btn mobile-only" type="button">☰</button>
-        <div class="chat-header-info">
+        <button id="open-sidebar-btn" class="icon-btn mobile-only" type="button" title="القائمة">☰</button>
+        <div class="header-info">
           <h2 id="current-chat-title">الجروب العام</h2>
-          <span id="current-chat-status" class="chat-header-status">متصل</span>
+          <span id="current-chat-status" class="header-status">جاري الاتصال...</span>
         </div>
       </header>
 
       <div id="messages-container" class="messages-container"></div>
 
-      <div id="reply-preview" class="reply-preview hidden">
-        <div class="reply-content">
-          <span id="reply-sender" class="reply-sender"></span>
-          <p id="reply-text" class="reply-text"></p>
+      <!-- شريط الرد على رسالة -->
+      <div id="reply-bar" class="reply-bar hidden">
+        <div class="reply-bar-content">
+          <span class="reply-bar-title">رد على <strong id="reply-to-name"></strong></span>
+          <span id="reply-to-text" class="reply-bar-text"></span>
         </div>
-        <button id="cancel-reply-btn" class="icon-btn" type="button">✕</button>
+        <button id="cancel-reply-btn" class="icon-btn" type="button" title="إلغاء الرد">✕</button>
       </div>
 
-      <form id="message-form" class="message-form">
-        <label for="media-input" class="icon-btn attach-btn" title="إرفاق صورة أو فيديو">📎</label>
-        <input type="file" id="media-input" accept="image/*,video/*" class="hidden" />
-        
-        <button type="button" id="view-once-btn" class="icon-btn view-once-btn" title="عرض لمرة واحدة">1️⃣</button>
-        
+      <!-- شريط معاينة الصورة قبل الإرسال -->
+      <div id="image-preview-bar" class="image-preview-bar hidden">
+        <div class="image-preview-info">
+          <img id="preview-thumb" src="" alt="معاينة" />
+          <label class="view-once-label">
+            <input type="checkbox" id="view-once-checkbox" />
+            <span>عرض لمرة واحدة 1️⃣</span>
+          </label>
+        </div>
+        <button id="cancel-image-btn" class="icon-btn" type="button" title="إلغاء الصورة">✕</button>
+      </div>
+
+      <!-- شريط الإدخال والأزرار الجانبية -->
+      <form id="message-form" class="message-input-area">
+        <input type="file" id="image-input" accept="image/*" class="hidden" />
+        <button type="button" id="attach-btn" class="action-icon-btn" title="إرفاق صورة">📎</button>
+        <button type="button" id="emoji-btn" class="action-icon-btn" title="رموز تعبيرية">😊</button>
         <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." autocomplete="off" />
-        
         <button type="submit" id="send-btn" class="send-btn">إرسال</button>
       </form>
+
+      <!-- منتقي الإيموجي السريع -->
+      <div id="emoji-picker" class="emoji-picker hidden">
+        <button type="button" class="emoji-item">😀</button>
+        <button type="button" class="emoji-item">😂</button>
+        <button type="button" class="emoji-item">😍</button>
+        <button type="button" class="emoji-item">🥰</button>
+        <button type="button" class="emoji-item">😎</button>
+        <button type="button" class="emoji-item">😢</button>
+        <button type="button" class="emoji-item">😡</button>
+        <button type="button" class="emoji-item">👍</button>
+        <button type="button" class="emoji-item">❤️</button>
+        <button type="button" class="emoji-item">🔥</button>
+        <button type="button" class="emoji-item">🎉</button>
+        <button type="button" class="emoji-item">🙏</button>
+      </div>
     </main>
   </div>
 
-  <div id="forward-modal" class="modal hidden">
+  <!-- نافذة تعديل الملف الشخصي -->
+  <div id="profile-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>إعادة توجيه إلى</h3>
-        <button id="close-forward-btn" class="icon-btn" type="button">✕</button>
+        <h3>تعديل الملف الشخصي</h3>
+        <button id="close-profile-modal-btn" class="icon-btn" type="button">✕</button>
       </div>
-      <div id="forward-targets" class="forward-list"></div>
-    </div>
-  </div>
-
-  <div id="media-modal" class="modal hidden">
-    <div class="modal-card media-modal-card">
-      <div class="modal-header">
-        <span id="media-modal-title">معاينة</span>
-        <div>
-          <a id="download-media-btn" href="#" download class="icon-btn" title="حفظ">⬇️</a>
-          <button id="close-media-btn" class="icon-btn" type="button">✕</button>
+      <form id="profile-form" class="modal-body">
+        <div class="profile-avatar-edit">
+          <img id="edit-avatar-preview" src="" alt="الصورة الشخصية" class="avatar-large" />
+          <label for="edit-avatar-file" class="change-photo-btn">تغيير الصورة</label>
+          <input type="file" id="edit-avatar-file" accept="image/*" class="hidden" />
         </div>
-      </div>
-      <div id="media-modal-body" class="media-modal-body"></div>
+
+        <label class="field-label" for="edit-name-input">الاسم الظاهر</label>
+        <input type="text" id="edit-name-input" class="modal-input" placeholder="اكتب اسمك" required maxlength="35" />
+
+        <label class="field-label" for="edit-bio-input">الحالة / النبذة (اختياري)</label>
+        <input type="text" id="edit-bio-input" class="modal-input" placeholder="مثال: متاح للدردشة" maxlength="60" />
+
+        <p id="profile-msg" class="status-feedback"></p>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-profile-btn" class="secondary-btn">إلغاء</button>
+          <button type="submit" id="save-profile-btn" class="primary-btn">حفظ التعديلات</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <div id="admin-modal" class="modal hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>لوحة تحكم المطور</h3>
-        <button id="close-admin-btn" class="icon-btn" type="button">✕</button>
-      </div>
-      <div class="admin-actions">
-        <button id="clear-public-btn" class="danger-btn" type="button">مسح رسائل الجروب العام</button>
-        <div id="admin-users-list" class="admin-users-list"></div>
-      </div>
+  <!-- نافذة عرض الصورة بالحجم الكامل -->
+  <div id="image-viewer-modal" class="modal-overlay hidden">
+    <div class="viewer-content">
+      <button id="close-viewer-btn" class="viewer-close-btn" type="button">✕</button>
+      <img id="viewer-img" src="" alt="عرض الصورة" />
     </div>
   </div>
 
-  <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
-
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

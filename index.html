@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Repo Chat</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -13,8 +16,8 @@
     <div id="auth-screen" class="screen">
         <div class="card auth-card">
             <h1 class="neon-text">Repo Chat</h1>
-            <p class="welcome-subtitle">التواصل بخصوص مشروع Zeus</p>
-            <button id="google-login-btn" type="button" class="neon-btn">
+            <p class="welcome-msg">التواصل بخصوص مشروع Zeus</p>
+            <button type="button" id="google-login-btn" class="neon-btn">
                 <i class="fab fa-google"></i> تسجيل الدخول عبر جوجل
             </button>
             <div id="auth-error-box" class="error-box hidden"></div>
@@ -27,31 +30,30 @@
             <i class="fas fa-ban fa-3x" style="color: #ff2a6d;"></i>
             <h2>تم حظر حسابك</h2>
             <p>تم إيقاف حسابك من قبل إدارة Repo Chat.</p>
-            <button id="banned-logout-btn" type="button" class="neon-btn">تسجيل الخروج</button>
+            <button type="button" id="banned-logout-btn" class="neon-btn">تسجيل الخروج</button>
         </div>
     </div>
 
     <!-- التطبيق الرئيسي -->
     <div id="app-screen" class="screen hidden">
-        <!-- القائمة الجانبية (بطاقات) -->
+        <!-- القائمة الجانبية -->
         <aside class="sidebar card">
             <div class="user-profile">
-                <img id="my-avatar" src="https://via.placeholder.com/45" alt="Avatar">
-                <div class="user-meta">
+                <img id="my-avatar" src="" alt="Avatar">
+                <div class="my-info">
                     <h4 id="my-name">المستخدم</h4>
-                    <span class="status-online">متصل</span>
+                    <span class="status-online">متصل الآن</span>
                 </div>
                 <div class="top-actions">
-                    <button id="sound-toggle-btn" type="button" title="تفعيل/كتم الإشعارات الصوتية"><i class="fas fa-volume-up"></i></button>
-                    <button id="profile-open-btn" type="button" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
-                    <button id="admin-open-btn" type="button" title="لوحة التحكم"><i class="fas fa-shield-alt"></i></button>
-                    <button id="logout-btn" type="button" title="خروج"><i class="fas fa-sign-out-alt"></i></button>
+                    <button type="button" id="sound-toggle-btn" class="icon-btn" title="تفعيل/كتم صوت الإشعارات"><i class="fas fa-volume-up"></i></button>
+                    <button type="button" id="profile-open-btn" class="icon-btn" title="تعديل الملف الشخصي"><i class="fas fa-user-edit"></i></button>
+                    <button type="button" id="admin-open-btn" class="icon-btn hidden" title="لوحة تحكم المطور"><i class="fas fa-shield-alt"></i></button>
+                    <button type="button" id="logout-btn" class="icon-btn" title="تسجيل الخروج"><i class="fas fa-sign-out-alt"></i></button>
                 </div>
             </div>
 
             <div class="chats-list">
                 <h3>المحادثات</h3>
-                <!-- الجروب العام التلقائي -->
                 <div class="chat-card active" id="btn-global-chat">
                     <div class="chat-icon"><i class="fas fa-users"></i></div>
                     <div class="chat-info">
@@ -61,9 +63,7 @@
                 </div>
 
                 <h3>المستخدمون (محادثات خاصة)</h3>
-                <div id="users-container">
-                    <!-- يتم تحميل المستخدمين هنا تلقائياً -->
-                </div>
+                <div id="users-container"></div>
             </div>
         </aside>
 
@@ -72,23 +72,21 @@
             <header class="chat-header">
                 <div class="chat-title">
                     <h3 id="current-chat-name">الجروب العام (Repo Group)</h3>
-                    <span id="current-chat-desc">جميع الأعضاء</span>
+                    <span id="current-chat-desc">يضم جميع أعضاء البرنامج</span>
                 </div>
-                <button id="clear-chat-btn" type="button" class="icon-btn danger-outline hidden" title="مسح جميع رسائل هذه المحادثة">
-                    <i class="fas fa-broom"></i> مسح المحادثة
+                <button type="button" id="clear-chat-btn" class="danger-small-btn hidden" title="مسح جميع رسائل هذه المحادثة">
+                    <i class="fas fa-trash-alt"></i> مسح المحادثة
                 </button>
             </header>
 
-            <div id="messages-container" class="messages-box">
-                <!-- الرسائل تظهر هنا -->
-            </div>
+            <div id="messages-container" class="messages-box"></div>
 
             <footer class="chat-input-area">
                 <input type="file" id="file-input" accept="image/*,video/*,audio/*" hidden>
-                <button id="attach-btn" type="button" class="icon-btn" title="إرسال صورة/فيديو/صوت"><i class="fas fa-paperclip"></i></button>
-                <button id="record-btn" type="button" class="icon-btn" title="تسجيل رسالة صوتية"><i class="fas fa-microphone"></i></button>
-                <input type="text" id="message-input" placeholder="اكتب رسالتك هنا...">
-                <button id="send-btn" type="button" class="neon-btn send-btn"><i class="fas fa-paper-plane"></i></button>
+                <button type="button" id="attach-btn" class="icon-btn" title="إرسال صورة أو فيديو أو ملف صوتي"><i class="fas fa-paperclip"></i></button>
+                <button type="button" id="record-btn" class="icon-btn" title="تسجيل رسالة صوتية"><i class="fas fa-microphone"></i></button>
+                <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." autocomplete="off">
+                <button type="button" id="send-btn" class="neon-btn send-btn" title="إرسال"><i class="fas fa-paper-plane"></i></button>
             </footer>
         </main>
     </div>
@@ -98,35 +96,30 @@
         <div class="card modal-card">
             <div class="modal-header">
                 <h2 class="neon-text">تعديل الملف الشخصي</h2>
-                <button id="close-profile-btn" type="button" class="icon-btn"><i class="fas fa-times"></i></button>
+                <button type="button" id="close-profile-btn" class="icon-btn"><i class="fas fa-times"></i></button>
             </div>
             <div class="profile-edit-body">
-                <div class="avatar-preview-box">
-                    <img id="edit-avatar-preview" src="https://via.placeholder.com/90" alt="Avatar">
-                    <input type="file" id="avatar-file-input" accept="image/*" hidden>
-                    <button id="change-avatar-btn" type="button" class="neon-btn small-btn">
-                        <i class="fas fa-camera"></i> اختيار صورة جديدة
-                    </button>
-                </div>
-                <label for="edit-name-input">الاسم المعروض:</label>
-                <input type="text" id="edit-name-input" class="styled-input" placeholder="اكتب اسمك الجديد...">
-                <button id="save-profile-btn" type="button" class="neon-btn full-width">حفظ التعديلات</button>
+                <img id="edit-avatar-preview" src="" alt="Preview" class="avatar-preview">
+                <input type="file" id="avatar-file-input" accept="image/*" hidden>
+                <button type="button" id="choose-avatar-btn" class="secondary-btn"><i class="fas fa-camera"></i> اختيار صورة جديدة</button>
+                <input type="text" id="edit-name-input" placeholder="الاسم الجديد...">
+                <button type="button" id="save-profile-btn" class="neon-btn">حفظ التعديلات</button>
             </div>
         </div>
     </div>
 
-    <!-- نافذة لوحة التحكم (Admin Panel) -->
+    <!-- نافذة لوحة تحكم المطور -->
     <div id="admin-modal" class="modal hidden">
         <div class="card admin-card">
             <div class="modal-header">
                 <h2 class="neon-text">لوحة تحكم المطور</h2>
-                <button id="close-admin-btn" type="button" class="icon-btn"><i class="fas fa-times"></i></button>
+                <button type="button" id="close-admin-btn" class="icon-btn"><i class="fas fa-times"></i></button>
             </div>
             
-            <div id="admin-login-section">
-                <p>أدخل كلمة مرور المطور لتوثيق حسابك كالمطور الرسمي:</p>
-                <input type="password" id="admin-pass-input" class="styled-input" placeholder="كلمة المرور...">
-                <button id="admin-verify-btn" type="button" class="neon-btn">تأكيد ودخول</button>
+            <div id="admin-login-section" class="admin-login-box">
+                <p>أدخل كلمة مرور المطور لتوثيق حسابك كمدير رسمي:</p>
+                <input type="password" id="admin-pass-input" placeholder="كلمة المرور...">
+                <button type="button" id="admin-verify-btn" class="neon-btn">تفعيل ودخول</button>
             </div>
 
             <div id="admin-dashboard-section" class="hidden">
@@ -135,14 +128,8 @@
                         <span>إجمالي الأعضاء</span>
                         <h3 id="total-users-count">0</h3>
                     </div>
-                    <div class="stat-card">
-                        <span>وضع المطور الرسمي</span>
-                        <h3 style="color: #05d5fa;">مُفعّل</h3>
-                    </div>
                 </div>
-                <div class="admin-users-list" id="admin-users-container">
-                    <!-- قائمة التحكم بالحسابات -->
-                </div>
+                <div class="admin-users-list" id="admin-users-container"></div>
             </div>
         </div>
     </div>

@@ -1,115 +1,101 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تطبيق دردشة متكامل</title>
-  <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تطبيق المحادثة المتكامل</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- شاشة تسجيل الدخول -->
-  <div id="auth-screen" class="screen active">
-    <div class="auth-card">
-      <h1>مرحباً بك في الدردشة</h1>
-      <p>سجّل الدخول أو أنشئ حساباً جديداً للبدء</p>
-      <input type="email" id="email-input" placeholder="البريد الإلكتروني" />
-      <input type="password" id="password-input" placeholder="كلمة المرور" />
-      <div class="auth-buttons">
-        <button id="login-btn" class="primary-btn">تسجيل الدخول</button>
-        <button id="signup-btn" class="secondary-btn">إنشاء حساب</button>
-      </div>
-      <p id="auth-error" class="error-msg"></p>
-    </div>
-  </div>
+    <div class="app-container">
+        <!-- الشريط العلوي -->
+        <header class="app-header">
+            <div class="user-info">
+                <img id="current-user-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23008069'/><text x='50' y='65' font-size='45' text-anchor='middle' fill='white'>م</text></svg>" alt="الصورة الشخصية">
+                <div>
+                    <h2 id="current-user-name">المستخدم الحالي</h2>
+                    <span id="current-user-role" class="badge">مطور</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <!-- 1. زر تعديل الملف الشخصي -->
+                <button id="edit-profile-btn" class="icon-btn" title="تعديل الملف الشخصي">⚙️ تعديل الملف</button>
+                <!-- 4. زر لوحة تحكم المطور -->
+                <button id="admin-panel-btn" class="icon-btn admin-only" title="إدارة الحسابات">🛡️ إدارة الحسابات</button>
+            </div>
+        </header>
 
-  <!-- الشاشة الرئيسية للدردشة -->
-  <div id="chat-screen" class="screen">
-    <header class="chat-header">
-      <div class="user-info">
-        <span id="current-user-email"></span>
-        <span id="dev-badge" class="badge hidden">مطور</span>
-      </div>
-      <div class="header-actions">
-        <button id="open-admin-btn" class="admin-btn hidden">لوحة تحكم المطور</button>
-        <button id="logout-btn" class="danger-btn">خروج</button>
-      </div>
-    </header>
+        <!-- منطقة الرسائل -->
+        <main id="chat-messages" class="chat-messages"></main>
 
-    <main class="messages-container" id="messages-list"></main>
-
-    <!-- شريط معاينة الملفات المختارة قبل الإرسال -->
-    <div id="attachment-preview" class="attachment-preview hidden">
-      <div class="preview-header">
-        <span id="selected-count">0 ملفات محددة</span>
-        <label class="view-once-label">
-          <input type="checkbox" id="view-once-checkbox" />
-          <span>المشاهدة مرة واحدة (View Once)</span>
-        </label>
-        <button id="clear-attachments-btn" class="icon-btn" title="إلغاء">✕</button>
-      </div>
-      <div id="preview-thumbnails" class="preview-thumbnails"></div>
-    </div>
-
-    <!-- شريط تسجيل الصوت -->
-    <div id="recording-bar" class="recording-bar hidden">
-      <span class="rec-dot"></span>
-      <span id="recording-timer">00:00</span>
-      <label class="view-once-label">
-        <input type="checkbox" id="audio-view-once-checkbox" />
-        <span>استماع مرة واحدة</span>
-      </label>
-      <button id="cancel-rec-btn" class="secondary-btn">إلغاء</button>
-      <button id="send-rec-btn" class="primary-btn">إرسال الصوت</button>
-    </div>
-
-    <!-- منطقة إدخال الرسالة -->
-    <footer class="chat-footer">
-      <input type="file" id="media-input" accept="image/*,video/*" multiple hidden />
-      <button id="attach-btn" class="icon-btn" title="إرفاق صور أو فيديو (متعدد)">📎</button>
-      <button id="record-btn" class="icon-btn" title="تسجيل رسالة صوتية">🎤</button>
-      <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." />
-      <button id="send-btn" class="primary-btn">إرسال</button>
-    </footer>
-  </div>
-
-  <!-- لوحة تحكم المطور (charlotte.zenitsu@gmail.com) -->
-  <div id="admin-modal" class="modal hidden">
-    <div class="modal-content admin-panel">
-      <div class="modal-header">
-        <h2>لوحة تحكم المطور</h2>
-        <button id="close-admin-btn" class="icon-btn">✕</button>
-      </div>
-      <div class="admin-tabs">
-        <button class="tab-btn active" data-tab="users-tab">إدارة الحسابات</button>
-        <button class="tab-btn" data-tab="messages-tab">إدارة الرسائل</button>
-      </div>
-      <div id="users-tab" class="tab-content active">
-        <p class="hint">تحكم كامل في حسابات المستخدمين (حظر، تفعيل، أو حذف البيانات).</p>
-        <div id="admin-users-list" class="admin-list"></div>
-      </div>
-      <div id="messages-tab" class="tab-content">
-        <div class="admin-actions-bar">
-          <button id="delete-all-msgs-btn" class="danger-btn">حذف جميع الرسائل نهائياً</button>
+        <!-- 5. معاينة الوسائط فوق حقل الإدخال -->
+        <div id="media-preview-container" class="media-preview-container hidden">
+            <div class="preview-content">
+                <img id="preview-image" src="" alt="معاينة" class="hidden">
+                <audio id="preview-audio" controls class="hidden"></audio>
+                <span id="preview-filename"></span>
+            </div>
+            <div class="preview-options">
+                <label class="view-once-label">
+                    <input type="checkbox" id="view-once-checkbox"> ⏱️ عرض لمرة واحدة
+                </label>
+                <button id="cancel-media-btn" class="cancel-btn" title="إلغاء المرفق">✖</button>
+            </div>
         </div>
-        <div id="admin-messages-list" class="admin-list"></div>
-      </div>
-    </div>
-  </div>
 
-  <!-- نافذة عرض الوسائط (مع زر حفظ الوسائط المفتوحة ودعم المشاهدة مرة واحدة) -->
-  <div id="media-viewer-modal" class="modal hidden">
-    <div class="modal-content viewer-panel">
-      <div class="modal-header">
-        <span id="viewer-title">عرض الوسائط</span>
-        <div class="viewer-actions">
-          <button id="save-media-btn" class="primary-btn">حفظ في الجهاز ⬇️</button>
-          <button id="close-viewer-btn" class="icon-btn">✕</button>
+        <!-- شريط الإدخال السفلي -->
+        <footer class="chat-input-area">
+            <label for="file-input" class="icon-btn" title="إرفاق صورة">📎</label>
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            
+            <input type="text" id="message-input" placeholder="اكتب رسالة هنا...">
+            
+            <!-- 2. زر تسجيل الصوت -->
+            <button id="record-audio-btn" class="icon-btn" title="تسجيل صوتي">🎤</button>
+            <button id="send-btn" class="send-btn" title="إرسال">➤</button>
+        </footer>
+    </div>
+
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>تعديل الملف الشخصي</h3>
+            <label>الاسم المعروض:</label>
+            <input type="text" id="edit-name-input" placeholder="أدخل اسمك الجديد">
+            <label>رابط أو اختيار صورة جديدة:</label>
+            <input type="file" id="edit-avatar-input" accept="image/*">
+            <div class="modal-actions">
+                <button id="save-profile-btn" class="primary-btn">حفظ التعديلات</button>
+                <button id="close-profile-btn" class="secondary-btn">إلغاء</button>
+            </div>
         </div>
-      </div>
-      <div id="viewer-body" class="viewer-body"></div>
     </div>
-  </div>
 
-  <script type="module" src="app.js"></script>
+    <!-- نافذة لوحة تحكم المطور (حظر / إلغاء حظر / حذف) -->
+    <div id="admin-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>لوحة تحكم المطور - إدارة الحسابات</h3>
+            <ul id="users-list" class="users-list"></ul>
+            <div class="modal-actions">
+                <button id="close-admin-btn" class="secondary-btn">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة عرض الصورة لمرة واحدة المحمية (Canvas لمنع الحفظ على الهاتف) -->
+    <div id="view-once-modal" class="modal hidden" oncontextmenu="return false;">
+        <div class="modal-content view-once-box">
+            <div class="view-once-header">
+                <span>🔒 صورة للعرض مرة واحدة (محمية من الحفظ)</span>
+                <button id="close-view-once-btn" class="cancel-btn">✖ إغلاق وحذف</button>
+            </div>
+            <div class="canvas-wrapper">
+                <canvas id="protected-canvas"></canvas>
+                <div class="anti-save-shield"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>

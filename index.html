@@ -4,169 +4,133 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Repo Chat</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- شاشة تسجيل الدخول بجوجل فقط -->
   <div id="auth-screen" class="auth-container">
     <div class="auth-card">
-      <div class="auth-logo">
-        <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
-          <path d="M12 3C6.48 3 2 6.58 2 11c0 2.13 1.05 4.07 2.75 5.5-.19 1.32-.86 2.86-1.71 3.8-.23.25-.05.66.29.66 1.84 0 3.74-.74 5.01-1.56 1.15.39 2.38.6 3.66.6 5.52 0 10-3.58 10-8s-4.48-8-10-8zm-3 9.5a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm3 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm3 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+      <div class="logo-circle">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9h-2V9h2v2zm-4 0h-2V9h2v2zm-4 0H7V9h2v2z"/>
         </svg>
       </div>
-      <h1 class="auth-title">Repo Chat</h1>
+      <h1>Repo Chat</h1>
       <p class="auth-subtitle">دردشة جماعية وخاصة فورية مع حالة الاتصال اللحظية</p>
-
-      <button id="google-login-btn" type="button" class="google-btn">
+      
+      <button id="google-login-btn" class="google-btn" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22">
-          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-          <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.26 0-6.02-2.2-7-5.16H1.01v3.14C3.05 21.2 7.24 24 12 24z"/>
-          <path fill="#FBBC05" d="M5 14.01c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.15H1.01C.37 7.43 0 8.87 0 10.4s.37 2.97 1.01 4.25l3.99-3.14z"/>
-          <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.85l3.99 3.14c.98-2.96 3.74-5.24 7-5.24z"/>
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
         </svg>
-        <span>تسجيل الدخول باستخدام Google</span>
+        <span>المتابعة مع Google</span>
       </button>
 
-      <div id="auth-error" class="error-box hidden"></div>
+      <div id="auth-error" class="error-msg hidden"></div>
     </div>
   </div>
 
-  <!-- التطبيق الرئيسي -->
-  <div id="app-screen" class="app-layout hidden">
-    <!-- خلفية الجوال للقائمة الجانبية -->
-    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
-
-    <!-- القائمة الجانبية -->
+  <div id="chat-app" class="app-container hidden">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <div class="user-profile-box">
-          <div class="avatar-wrapper">
-            <img id="my-avatar" src="" alt="صورة المستخدم" class="avatar-img" />
-            <span id="my-status-dot" class="status-dot online"></span>
-          </div>
+        <div class="user-profile">
+          <img id="my-avatar" src="" alt="Avatar" class="avatar" />
           <div class="user-meta">
-            <div id="my-name" class="user-name">مستخدم</div>
-            <div id="my-status-text" class="user-status online-text">متصل الآن</div>
+            <span id="my-name" class="user-name">...</span>
+            <span class="status-badge online-text">متصل الآن</span>
           </div>
         </div>
         <div class="header-actions">
-          <button id="admin-btn" type="button" class="icon-btn hidden" title="لوحة المطور">⚙️</button>
-          <button id="logout-btn" type="button" class="icon-btn danger" title="تسجيل الخروج">🚪</button>
+          <button id="admin-btn" class="icon-btn hidden" title="لوحة المطور" type="button">⚙️</button>
+          <button id="logout-btn" class="icon-btn" title="تسجيل الخروج" type="button">🚪</button>
         </div>
       </div>
 
-      <div class="sidebar-search">
-        <input id="search-users" type="text" placeholder="ابحث عن عضو..." />
-      </div>
-
-      <div class="chat-list">
-        <div class="list-section-title">المحادثات العامة</div>
-        <button id="public-chat-item" type="button" class="chat-item active">
-          <div class="chat-item-avatar group-avatar">#</div>
+      <div class="sidebar-section">
+        <div id="public-chat-item" class="chat-item active">
+          <div class="avatar group-avatar">🌐</div>
           <div class="chat-item-info">
-            <div class="chat-item-top">
-              <span class="chat-item-name">الجروب العام</span>
-              <span id="online-count-badge" class="badge">0 متصل</span>
-            </div>
-            <div class="chat-item-sub">الدردشة الجماعية لجميع الأعضاء</div>
+            <div class="chat-item-title">الجروب العام</div>
+            <div id="online-count" class="chat-item-sub">جاري التحميل...</div>
           </div>
-        </button>
-
-        <div class="list-section-title">الأعضاء (محادثة خاصة)</div>
-        <div id="users-list" class="users-list"></div>
+        </div>
       </div>
+
+      <div class="sidebar-divider">الأعضاء والمحادثات الخاصة</div>
+      <div id="users-list" class="users-list"></div>
     </aside>
 
-    <!-- منطقة المحادثة -->
     <main class="chat-main">
       <header class="chat-header">
-        <div class="chat-header-right">
-          <button id="toggle-sidebar-btn" type="button" class="icon-btn mobile-only" title="القائمة">☰</button>
-          <div id="active-chat-avatar" class="chat-item-avatar group-avatar">#</div>
-          <div>
-            <h2 id="active-chat-title" class="active-title">الجروب العام</h2>
-            <div id="active-chat-subtitle" class="active-subtitle">جاري التحميل...</div>
-          </div>
-        </div>
-        <div class="chat-header-left">
-          <button id="clear-chat-btn" type="button" class="icon-btn hidden" title="مسح رسائل الجروب">🗑️</button>
+        <button id="menu-toggle" class="icon-btn mobile-only" type="button">☰</button>
+        <div class="chat-header-info">
+          <h2 id="current-chat-title">الجروب العام</h2>
+          <span id="current-chat-status" class="chat-header-status">متصل</span>
         </div>
       </header>
 
       <div id="messages-container" class="messages-container"></div>
 
-      <!-- شريط الرد على رسالة -->
-      <div id="reply-bar" class="reply-bar hidden">
-        <div class="reply-bar-content">
-          <span class="reply-bar-label">الرد على: <strong id="reply-to-name"></strong></span>
-          <span id="reply-to-text" class="reply-bar-text"></span>
+      <div id="reply-preview" class="reply-preview hidden">
+        <div class="reply-content">
+          <span id="reply-sender" class="reply-sender"></span>
+          <p id="reply-text" class="reply-text"></p>
         </div>
-        <button id="cancel-reply-btn" type="button" class="icon-btn">✕</button>
+        <button id="cancel-reply-btn" class="icon-btn" type="button">✕</button>
       </div>
 
-      <!-- معاينة الوسائط قبل الإرسال -->
-      <div id="media-preview-bar" class="media-preview-bar hidden">
-        <div id="media-preview-box" class="media-preview-box"></div>
-        <div class="media-options">
-          <label class="view-once-label">
-            <input id="view-once-checkbox" type="checkbox" />
-            <span>عرض لمرة واحدة (1)</span>
-          </label>
-          <button id="cancel-media-btn" type="button" class="icon-btn danger">حذف المرفق</button>
-        </div>
-      </div>
-
-      <!-- شريط الإدخال -->
       <form id="message-form" class="message-form">
-        <input id="file-input" type="file" accept="image/*,video/*" class="hidden" />
-        <button id="attach-btn" type="button" class="icon-btn" title="إرفاق صورة أو فيديو">📎</button>
-        <input id="message-input" type="text" placeholder="اكتب رسالتك هنا..." autocomplete="off" />
-        <button id="send-btn" type="submit" class="send-btn" title="إرسال">➤</button>
+        <label for="media-input" class="icon-btn attach-btn" title="إرفاق صورة أو فيديو">📎</label>
+        <input type="file" id="media-input" accept="image/*,video/*" class="hidden" />
+        
+        <button type="button" id="view-once-btn" class="icon-btn view-once-btn" title="عرض لمرة واحدة">1️⃣</button>
+        
+        <input type="text" id="message-input" placeholder="اكتب رسالتك هنا..." autocomplete="off" />
+        
+        <button type="submit" id="send-btn" class="send-btn">إرسال</button>
       </form>
     </main>
   </div>
 
-  <!-- نافذة معاينة الوسائط أو العرض لمرة واحدة -->
-  <div id="media-modal" class="modal hidden">
-    <div class="modal-content">
+  <div id="forward-modal" class="modal hidden">
+    <div class="modal-card">
       <div class="modal-header">
-        <span id="modal-title">معاينة</span>
-        <div class="modal-actions">
-          <a id="download-media-btn" href="#" download="repo-chat-media" class="icon-btn hidden" title="حفظ">⬇️</a>
-          <button id="close-modal-btn" type="button" class="icon-btn">✕</button>
+        <h3>إعادة توجيه إلى</h3>
+        <button id="close-forward-btn" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="forward-targets" class="forward-list"></div>
+    </div>
+  </div>
+
+  <div id="media-modal" class="modal hidden">
+    <div class="modal-card media-modal-card">
+      <div class="modal-header">
+        <span id="media-modal-title">معاينة</span>
+        <div>
+          <a id="download-media-btn" href="#" download class="icon-btn" title="حفظ">⬇️</a>
+          <button id="close-media-btn" class="icon-btn" type="button">✕</button>
         </div>
       </div>
-      <div id="modal-body" class="modal-body"></div>
+      <div id="media-modal-body" class="media-modal-body"></div>
     </div>
   </div>
 
-  <!-- نافذة إعادة التوجيه -->
-  <div id="forward-modal" class="modal hidden">
-    <div class="modal-content small">
-      <div class="modal-header">
-        <span>إعادة توجيه الرسالة إلى</span>
-        <button id="close-forward-btn" type="button" class="icon-btn">✕</button>
-      </div>
-      <div id="forward-targets-list" class="forward-list"></div>
-    </div>
-  </div>
-
-  <!-- لوحة تحكم المطور -->
   <div id="admin-modal" class="modal hidden">
-    <div class="modal-content">
+    <div class="modal-card">
       <div class="modal-header">
-        <span>لوحة تحكم المطور</span>
-        <button id="close-admin-btn" type="button" class="icon-btn">✕</button>
+        <h3>لوحة تحكم المطور</h3>
+        <button id="close-admin-btn" class="icon-btn" type="button">✕</button>
       </div>
-      <div class="modal-body admin-body">
-        <p class="admin-note">إدارة الأعضاء والحظر ومسح المحادثة العامة:</p>
-        <button id="admin-wipe-public-btn" type="button" class="danger-btn">مسح جميع رسائل الجروب العام</button>
+      <div class="admin-actions">
+        <button id="clear-public-btn" class="danger-btn" type="button">مسح رسائل الجروب العام</button>
         <div id="admin-users-list" class="admin-users-list"></div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
